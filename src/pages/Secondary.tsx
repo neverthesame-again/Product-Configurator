@@ -160,7 +160,7 @@ export function Approvals() {
 export function SettingsPage() {
   const { notify } = useStore()
   const [s, setS] = React.useState({
-    org: 'Meridian Life Insurance Co. Ltd.',
+    org: 'CoverNova Insurance Studio',
     regulator: 'IRDAI',
     currency: 'INR (₹)',
     confidence: '80',

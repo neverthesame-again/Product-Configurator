@@ -1,0 +1,25 @@
+{
+  "rule_version": "uw-fin-v1.0.0",
+  "effective_date": "2026-01-01",
+  "hlv_multipliers_by_age": [
+    { "min_age": 18, "max_age": 35, "multiplier": 25 },
+    { "min_age": 36, "max_age": 45, "multiplier": 25 },
+    { "min_age": 46, "max_age": 55, "multiplier": 15 },
+    { "min_age": 56, "max_age": 65, "multiplier": 10 },
+    { "min_age": 66, "max_age": 80, "multiplier": 5 }
+  ],
+  "thresholds": {
+    "hlv_utilisation_optimal_max_pct": 75.0,
+    "hlv_utilisation_elevated_max_pct": 100.0,
+    "pir_optimal_max_pct": 15.0,
+    "pir_refer_max_pct": 20.0,
+    "max_yoy_fluctuation_pct": 35.0,
+    "min_eligible_annual_income_inr": 300000.0,
+    "income_declaration_variance_warn_pct": 20.0
+  },
+  "risk_scoring": {
+    "low_max": 30,
+    "moderate_max": 60,
+    "high_max": 85
+  }
+}

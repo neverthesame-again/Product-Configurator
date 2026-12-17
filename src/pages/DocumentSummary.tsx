@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, FileText } from 'lucide-react'
-import { DOC_SUMMARIES, getSummary, type WorkflowDoc } from '@/data/mock'
+import { getSummary, type WorkflowDoc } from '@/data/mock'
 import { cn, formatBytes } from '@/lib/utils'
 import { useStore } from '@/store'
 import { Button } from '@/components/ui/button'
@@ -122,11 +122,11 @@ export default function DocumentSummary() {
       ),
     },
     { key: 'type', header: 'Document Type', cell: (d) => d.category },
-    { key: 'desc', header: 'Brief Description', cell: (d) => <span className="block min-w-56 max-w-xs whitespace-normal text-slate-600">{DOC_SUMMARIES[d.category].description}</span> },
-    { key: 'key', header: 'Key Info', align: 'right', cell: (d) => <span className="tabular-nums">{DOC_SUMMARIES[d.category].keyInfo.length}</span> },
-    { key: 'clauses', header: 'Clauses', align: 'right', cell: (d) => <span className="tabular-nums">{DOC_SUMMARIES[d.category].clauses.length}</span> },
-    { key: 'fields', header: 'Extracted', align: 'right', cell: (d) => <span className="tabular-nums">{DOC_SUMMARIES[d.category].extracted.length}</span> },
-    { key: 'pages', header: 'Pages', align: 'right', cell: (d) => <span className="tabular-nums">{DOC_SUMMARIES[d.category].pages}</span> },
+    { key: 'desc', header: 'Brief Description', cell: (d) => <span className="block min-w-56 max-w-xs whitespace-normal text-slate-600">{getSummary(d.category, active).description}</span> },
+    { key: 'key', header: 'Key Info', align: 'right', cell: (d) => <span className="tabular-nums">{getSummary(d.category, active).keyInfo.length}</span> },
+    { key: 'clauses', header: 'Clauses', align: 'right', cell: (d) => <span className="tabular-nums">{getSummary(d.category, active).clauses.length}</span> },
+    { key: 'fields', header: 'Extracted', align: 'right', cell: (d) => <span className="tabular-nums">{getSummary(d.category, active).extracted.length}</span> },
+    { key: 'pages', header: 'Pages', align: 'right', cell: (d) => <span className="tabular-nums">{getSummary(d.category, active).pages}</span> },
     { key: 'status', header: 'Processing Status', cell: () => <StatusBadge status="Processed" /> },
     {
       key: 'actions',

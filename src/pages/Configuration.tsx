@@ -63,6 +63,10 @@ function BasicInfoSection() {
   const { config, updateConfig, notify } = useStore()
   const [editing, setEditing] = React.useState(false)
   const [draft, setDraft] = React.useState(config.basic)
+  React.useEffect(() => {
+    setDraft(config.basic)
+    setEditing(false)
+  }, [config.basic])
   const invalid = !draft.name.trim() || !draft.insurer.trim() || !draft.uin.trim()
 
   return (
@@ -392,9 +396,9 @@ function RateTablePanel({ table, onSave }: { table: RateTable; onSave: (t: RateT
 }
 
 function RateTablesSection() {
-  const { config, updateConfig } = useStore()
+  const { active, config, updateConfig } = useStore()
   return (
-    <Tabs defaultValue={config.rateTables[0].id} className="flex flex-col gap-5">
+    <Tabs key={active?.id ?? 'default'} defaultValue={config.rateTables[0]?.id} className="flex flex-col gap-5">
       <ContentPanel title="H. Rate Tables" description="Premium rate annexures extracted from the product filing. Choose a table, then search, filter or edit its rates." flush>
         <TabsList className="border-0 px-3">
           {config.rateTables.map((t) => (

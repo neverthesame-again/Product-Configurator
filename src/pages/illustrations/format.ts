@@ -88,11 +88,18 @@ export function formatDOB(iso: string): string {
     : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
-export const modeLabel = (m: string) => (m === 'HALF_YEARLY' ? 'Half-yearly' : m === 'YEARLY' ? 'Yearly' : m)
+export const modeLabel = (m: string) => {
+  if (m === 'HALF_YEARLY') return 'Half-yearly'
+  if (m === 'QUARTERLY') return 'Quarterly'
+  if (m === 'MONTHLY') return 'Monthly'
+  if (m === 'YEARLY') return 'Yearly'
+  return m
+}
 
 export function pptLabel(p: string): string {
   if (p === 'SINGLE') return 'Single pay'
   if (p === 'REGULAR') return 'Regular pay (whole term)'
+  if (p === 'LIMITED_TERM_MINUS_5') return 'Limited pay (Term − 5 yrs)'
   const m = /^LIMITED_(\d+)$/.exec(p)
   return m ? `Limited pay, ${m[1]} years` : p
 }

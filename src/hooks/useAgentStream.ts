@@ -1,10 +1,11 @@
 import * as React from 'react'
 import type { AgentEvent } from '@/types/illustration'
+import { isUsingLocalEngine } from '@/api/illustrationsApi'
+import { localAgentBus } from '@/api/localUnderwritingEngine'
 
 /**
  * Subscribes to the agent trace (Server-Sent Events) for a session.
- * EventSource reconnects by itself on network blips (the browser sends Last-Event-ID and the server
- * resumes). When the browser gives up (readyState CLOSED) we reopen manually with exponential backoff.
+ * Automatically streams from the built-in local underwriting engine when the FastAPI backend is offline.
  */
 export function useAgentStream(sessionId: string | null) {
   const [events, setEvents] = React.useState<AgentEvent[]>([])
@@ -14,6 +15,16 @@ export function useAgentStream(sessionId: string | null) {
     setEvents([])
     setConnected(false)
     if (!sessionId) return
+
+    if (isUsingLocalEngine() || sessionId.startsWith('local-')) {
+      setConnected(true)
+      const seen = new Set<number>()
+      return localAgentBus.subscribe(sessionId, (ev) => {
+        if (seen.has(ev.id)) return
+        seen.add(ev.id)
+        setEvents((prev) => [...prev, ev])
+      })
+    }
 
     let es: EventSource | null = null
     let timer: number | undefined

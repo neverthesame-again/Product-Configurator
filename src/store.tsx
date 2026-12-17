@@ -11,6 +11,7 @@ import {
   type ValidationField,
   type WorkflowDoc,
 } from '@/data/mock'
+import { getFlagshipDocs } from '@/data/flagshipProducts'
 import { cn, uid } from '@/lib/utils'
 
 interface Toast {
@@ -83,13 +84,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const openProduct = React.useCallback((product: Product) => {
     const done = product.status === 'Approved' || product.status === 'Active'
     const slug = product.name.replace(/\s+/g, '_')
+    const flagshipDocs = getFlagshipDocs(product)
     setActive(product)
     setIsNew(false)
-    setDocs([
-      { id: uid('doc'), name: `${slug}_File_and_Use.pdf`, category: 'Product Filing Document', size: 4_610_000, status: 'Uploaded', progress: 100 },
-      { id: uid('doc'), name: `${slug}_Proposal_Form.pdf`, category: 'Proposal Form', size: 1_180_000, status: 'Uploaded', progress: 100 },
-      { id: uid('doc'), name: `${slug}_Claims_Manual.docx`, category: 'Claim Document', size: 790_000, status: 'Uploaded', progress: 100 },
-    ])
+    setDocs(
+      flagshipDocs ?? [
+        { id: uid('doc'), name: `${slug}_File_and_Use.pdf`, category: 'Product Filing Document', size: 4_610_000, status: 'Uploaded', progress: 100 },
+        { id: uid('doc'), name: `${slug}_Proposal_Form.pdf`, category: 'Proposal Form', size: 1_180_000, status: 'Uploaded', progress: 100 },
+        { id: uid('doc'), name: `${slug}_Claims_Manual.docx`, category: 'Claim Document', size: 790_000, status: 'Uploaded', progress: 100 },
+      ],
+    )
     setProcessed(true)
     setReached(done ? 5 : 4)
     setConfig(createConfig(product))

@@ -1,0 +1,66 @@
+{
+  "_note": "Demo underwriting rules. All thresholds live here so the UI and agents never hardcode them. Income-floor SA caps and document lists are DEMO ASSUMPTIONS.",
+  "hlv_multipliers": [
+    { "min_age": 0, "max_age": 35, "multiple": 30 },
+    { "min_age": 36, "max_age": 45, "multiple": 25 },
+    { "min_age": 46, "max_age": 50, "multiple": 18 },
+    { "min_age": 51, "max_age": 55, "multiple": 12 },
+    { "min_age": 56, "max_age": 60, "multiple": 8 },
+    { "min_age": 61, "max_age": 65, "multiple": 5 },
+    { "min_age": 66, "max_age": 200, "multiple": 3 }
+  ],
+  "hlv_ratio": { "stp_max": 1.0, "manual_max": 1.25, "counter_offer_max": 1.5 },
+  "pir": { "optimal_max": 0.10, "acceptable_max": 0.15, "elevated_max": 0.20, "counter_offer_target": 0.15 },
+  "income_floor": [
+    { "min_income": 500000, "sa_cap": null, "label": "STP eligible (income at least ₹5L)" },
+    { "min_income": 300000, "sa_cap": 5000000, "label": "Restricted sum assured (₹3L to ₹4.9L)" },
+    { "min_income": 200000, "sa_cap": 2500000, "label": "Strict sum assured caps (₹2L to ₹2.9L)" },
+    { "min_income": 0, "sa_cap": 0, "label": "Below income floor (under ₹2L) - auto-decline" }
+  ],
+  "documents_by_sa": [
+    { "max_sa": 5000000, "band": "Up to ₹50L", "docs": ["Last 3 salary slips", "Bank statements for last 6 months"] },
+    { "max_sa": 15000000, "band": "₹51L to ₹1.5Cr", "docs": ["Form 16 for last 2 years", "Salary account statements for last 6 months"] },
+    { "max_sa": 50000000, "band": "₹1.51Cr to ₹5Cr", "docs": ["Income tax returns (ITR-V) for last 3 years", "CA Net Worth certificate"] },
+    { "max_sa": null, "band": "Above ₹5Cr", "docs": ["Full financial audit", "Medical history report (MHR)", "Income tax returns (ITR-V) for last 3 years", "CA Net Worth certificate"] }
+  ],
+  "manual_review_docs": ["Form 16", "Income tax returns (ITR-V) for last 3 years", "CA Net Worth certificate"],
+  "elevated_pir_docs": ["Bank statements for last 12 months"],
+  "medical": {
+    "standard_max_emr": 50,
+    "rated_max_emr": 100,
+    "manual_max_emr": 150,
+    "rated_loading_pct": { "min": 25, "max": 50 },
+    "postpone_months": 12
+  },
+  "decision_severity": ["STP_ACCEPT", "RATED", "MANUAL_REVIEW", "COUNTER_OFFER", "DECLINE"],
+  "recommendation": {
+    "term_protection_bonus": 40,
+    "min_income_for_term_bonus": 500000,
+    "assume_protection_need_when_income_unknown": true,
+    "age_fit_max": 20,
+    "affordability_bonus": 20,
+    "affordability_pir_max": 0.10,
+    "savings_bonus": 20,
+    "savings_age_below": 30,
+    "savings_income_below": 500000,
+    "cover_fit_max": 15,
+    "confidence": { "base": 55, "per_point_margin": 1.5, "max": 98, "single_option": 90 }
+  },
+  "aadhaar": {
+    "first_digit_not_in": ["0", "1"],
+    "length": 12,
+    "latency_ms": { "min": 800, "max": 1500 },
+    "otp": { "length": 6, "ttl_seconds": 300, "resend_after_seconds": 30 }
+  },
+  "_income_bands_note": "Annual salary is chosen as a range starting from ₹5,00,000 – ₹7,50,000. Underwriting assesses the LOWER bound of the range (prudent). Edit here to change the ranges.",
+  "income_bands": [
+    { "code": "B01", "label": "₹5,00,000 – ₹7,50,000", "min": 500000, "max": 750000, "assessed_income": 500000 },
+    { "code": "B02", "label": "₹7,50,000 – ₹10,00,000", "min": 750000, "max": 1000000, "assessed_income": 750000 },
+    { "code": "B03", "label": "₹10,00,000 – ₹15,00,000", "min": 1000000, "max": 1500000, "assessed_income": 1000000 },
+    { "code": "B04", "label": "₹15,00,000 – ₹20,00,000", "min": 1500000, "max": 2000000, "assessed_income": 1500000 },
+    { "code": "B05", "label": "₹20,00,000 – ₹30,00,000", "min": 2000000, "max": 3000000, "assessed_income": 2000000 },
+    { "code": "B06", "label": "₹30,00,000 – ₹50,00,000", "min": 3000000, "max": 5000000, "assessed_income": 3000000 },
+    { "code": "B07", "label": "₹50,00,000 – ₹1,00,00,000", "min": 5000000, "max": 10000000, "assessed_income": 5000000 },
+    { "code": "B08", "label": "Above ₹1,00,00,000", "min": 10000000, "max": null, "assessed_income": 10000000 }
+  ]
+}

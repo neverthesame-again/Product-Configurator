@@ -80,7 +80,7 @@ export function FinancialForm({
             err(showErrors, errors.incomeBand) ??
             (band
               ? `Underwriting assesses the lower end of the range: ${formatINR(band.assessed_income)} a year.`
-              : 'Gross annual income, for example ₹50,000 – ₹75,000')
+              : 'Gross annual income, for example ₹5,00,000 – ₹7,50,000')
           }
         >
           <Select
@@ -175,7 +175,11 @@ export function FinancialForm({
           />
         </FormField>
 
-        <FormField label="Existing annual premiums (INR, optional)" htmlFor="existing" hint="Premiums already paid on other policies. Used for the premium-to-income check.">
+        <FormField
+          label="How much do you pay now for other insurance? (Optional)"
+          htmlFor="existing"
+          hint="Yearly amount you already pay toward other policies—helps us check comfortable affordability. Leave blank if none."
+        >
           <RupeeInput id="existing" value={fin.existingPremiums} onChange={(existingPremiums) => onChange({ existingPremiums })} placeholder="0" />
         </FormField>
       </div>

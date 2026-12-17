@@ -1,0 +1,26 @@
+server:
+  port: ${PORT:8081}
+  servlet:
+    context-path: ${CONTEXT_PATH:/bancs-calc}
+
+spring:
+  application:
+    name: bancs-calculation-service
+  jackson:
+    default-property-inclusion: non_null
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+covernova:
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://localhost:80}
