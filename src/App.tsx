@@ -8,6 +8,8 @@ import Processing from '@/pages/Processing'
 import Configuration from '@/pages/Configuration'
 import DocumentSummary from '@/pages/DocumentSummary'
 import Validation from '@/pages/Validation'
+import IllustrationsPage from '@/pages/illustrations/IllustrationsPage'
+import ProposalPlaceholderPage from '@/pages/illustrations/ProposalPlaceholderPage'
 import { Approvals, DocumentRepository, SettingsPage } from '@/pages/Secondary'
 
 export default function App() {
@@ -26,6 +28,8 @@ export default function App() {
         <Route path="workflow/validation" element={<Validation />} />
         <Route path="documents" element={<DocumentRepository />} />
         <Route path="approvals" element={<Approvals />} />
+        <Route path="illustrations" element={<IllustrationsPage />} />
+        <Route path="illustrations/:quoteId/proposal" element={<ProposalPlaceholderPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/products" replace />} />
       </Route>

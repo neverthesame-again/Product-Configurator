@@ -4,6 +4,7 @@ import {
   Bell,
   ClipboardCheck,
   FolderOpen,
+  Image as ImageIcon,
   LayoutDashboard,
   LifeBuoy,
   LogOut,
@@ -32,6 +33,7 @@ const NAV = [
   { to: '/workflow', label: 'Product Configuration', icon: SlidersHorizontal },
   { to: '/documents', label: 'Document Repository', icon: FolderOpen },
   { to: '/approvals', label: 'Approvals', icon: ClipboardCheck },
+  { to: '/illustrations', label: 'Illustrations', icon: ImageIcon },
   { to: '/settings', label: 'Settings', icon: Settings },
 ]
 
