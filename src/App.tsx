@@ -8,13 +8,15 @@ import Processing from '@/pages/Processing'
 import Configuration from '@/pages/Configuration'
 import DocumentSummary from '@/pages/DocumentSummary'
 import Validation from '@/pages/Validation'
+import InsuranceAdvisor from '@/pages/InsuranceAdvisor'
 import { Approvals, DocumentRepository, SettingsPage } from '@/pages/Secondary'
 
 export default function App() {
   return (
     <Routes>
       <Route element={<AppShell />}>
-        <Route index element={<Navigate to="/products" replace />} />
+        <Route index element={<Navigate to="/advisor" replace />} />
+        <Route path="advisor" element={<InsuranceAdvisor />} />
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="products" element={<ProductSearch />} />
         <Route path="workflow" element={<WorkflowIndex />} />

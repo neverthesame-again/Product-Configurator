@@ -40,6 +40,10 @@ const PR = 'Proposal Form'
 const CL = 'Claim Document'
 
 export const PRODUCTS: Product[] = [
+  { id: 'p-aviva-shield', name: 'Aviva Life Shield Premium', insurer: 'Aviva Life Insurance Company India Ltd.', uin: '122N136V01', type: 'Protection', lob: 'Individual', updated: '2026-12-17', status: 'Active' },
+  { id: 'p-lic-raksha', name: "LIC's Jeevan Raksha (Plan 894)", insurer: 'Life Insurance Corporation of India', uin: '512N368V01', type: 'Protection', lob: 'Individual', updated: '2026-12-17', status: 'Active' },
+  { id: 'p-aviva-dhan', name: 'POS-Aviva Dhan Suraksha', insurer: 'Aviva Life Insurance Company India Ltd.', uin: '122N-POS-DS', type: 'Savings', lob: 'Individual', updated: '2026-12-17', status: 'Active' },
+  { id: 'p-lic-jyoti', name: "LIC's Bima Jyoti", insurer: 'Life Insurance Corporation of India', uin: '512N339V01', type: 'Savings', lob: 'Individual', updated: '2026-12-17', status: 'Active' },
   { id: 'p-101', name: 'Meridian Secure Term Plus', insurer: 'Meridian Life Insurance Co. Ltd.', uin: '142N087V02', type: 'Protection', lob: 'Individual', updated: '2026-12-11', status: 'Active' },
   { id: 'p-102', name: 'Meridian Group Term Shield', insurer: 'Meridian Life Insurance Co. Ltd.', uin: '142N091V01', type: 'Protection', lob: 'Group', updated: '2026-12-09', status: 'In Review' },
   { id: 'p-103', name: 'Northstar Guaranteed Pension Plan', insurer: 'Northstar Life Assurance Ltd.', uin: '167N054V03', type: 'Retirement', lob: 'Individual', updated: '2026-12-08', status: 'Active' },

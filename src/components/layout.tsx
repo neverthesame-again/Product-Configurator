@@ -8,6 +8,7 @@ import {
   LifeBuoy,
   LogOut,
   Menu,
+  MessageSquare,
   Plus,
   Search,
   Settings,
@@ -27,6 +28,7 @@ import {
 } from '@/components/ui/overlay'
 
 const NAV = [
+  { to: '/advisor', label: 'Guided Buyer Advisor', icon: MessageSquare },
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/products', label: 'Product Search', icon: Search },
   { to: '/workflow', label: 'Product Configuration', icon: SlidersHorizontal },
