@@ -99,7 +99,7 @@ export default function IllustrationsPage() {
   const [bootError, setBootError] = React.useState<string | null>(null)
   const [groups, setGroups] = React.useState<DiseaseGroup[] | null>(null)
   const [incomeBands, setIncomeBands] = React.useState<IncomeBand[]>([])
-  const [panelOpen, setPanelOpen] = React.useState(() => window.innerWidth >= 1280)
+  const [panelOpen, setPanelOpen] = React.useState(false)
   const [why, setWhy] = React.useState<'recommendation' | 'decision' | null>(null)
   const [touched, setTouched] = React.useState<Record<string, boolean>>({})
 
@@ -274,6 +274,9 @@ export default function IllustrationsPage() {
         description="Agentic underwriting illustration: verify identity, recommend a product, assess medical and financial risk, and calculate your premium. Every agent decision is visible on the right."
         actions={
           <>
+            <Button variant="outline" onClick={() => navigate('/illustrations/demo/proposal')}>
+              Underwriting Demo
+            </Button>
             {!panelOpen && (
               <Button variant="outline" onClick={() => setPanelOpen(true)}>
                 <PanelRightOpen /> Agent activity
@@ -401,7 +404,11 @@ export default function IllustrationsPage() {
               <QuotationCard
                 quote={state.quote}
                 busy={quoteBusy}
-                onProceed={() => navigate(`/illustrations/${state.quote!.quote_id}/proposal`, { state: { quote: state.quote } })}
+                onProceed={() =>
+                  navigate(`/illustrations/${state.quote!.quote_id}/proposal`, {
+                    state: { quote: state.quote, autoStart: true },
+                  })
+                }
                 onWhy={() => setWhy('decision')}
                 onApplySuggested={applySuggestedAndRequote}
                 onEdit={() => jump('financials')}

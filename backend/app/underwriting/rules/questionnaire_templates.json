@@ -1,0 +1,105 @@
+{
+  "template_version": "uw-q-v2.0.0",
+  "questions": [
+    {
+      "id": "itr_income_source",
+      "section": "ITR Financial Verification",
+      "source": "ITR",
+      "label": "Primary Income Source & Employment Classification",
+      "type": "select",
+      "required": true,
+      "options": [
+        "Salaried - Corporate / IT / Finance",
+        "Salaried - Healthcare / Engineering",
+        "Self-Employed Professional",
+        "Business Owner / Trade"
+      ],
+      "help_text": "Auto-filled from verified ITR Schedule S / Business & Profession income breakdown."
+    },
+    {
+      "id": "itr_verified_annual_income",
+      "section": "ITR Financial Verification",
+      "source": "ITR",
+      "label": "Verified Gross Annual Income — Latest Assessment Year (₹)",
+      "type": "number",
+      "required": true,
+      "min": 0,
+      "placeholder": "0",
+      "help_text": "Auto-filled directly from AY 2025–26 e-Verified ITR Gross Total Income."
+    },
+    {
+      "id": "itr_filing_continuity",
+      "section": "ITR Financial Verification",
+      "source": "ITR",
+      "label": "3-Year Continuous ITR e-Verification Status",
+      "type": "radio",
+      "required": true,
+      "options": ["Verified (3 Consecutive AYs)", "Partial (< 3 AYs)"],
+      "help_text": "Auto-filled from Income Tax Department 3-year filing history."
+    },
+    {
+      "id": "itr_existing_life_deduction",
+      "section": "ITR Financial Verification",
+      "source": "ITR",
+      "label": "Existing Section 80C / Life Insurance Deduction Claimed in ITR (₹)",
+      "type": "number",
+      "required": true,
+      "min": 0,
+      "placeholder": "0",
+      "help_text": "Auto-filled from Chapter VI-A Section 80C deduction schedule in latest ITR."
+    },
+    {
+      "id": "abha_hospitalization_5y",
+      "section": "ABHA Medical Records",
+      "source": "ABHA_MEDICAL",
+      "label": "Hospitalization or Surgery Recorded in Last 5 Years",
+      "type": "radio",
+      "required": true,
+      "options": ["No", "Yes"],
+      "help_text": "Auto-filled from ABDM / ABHA linked hospital discharge summaries."
+    },
+    {
+      "id": "abha_chronic_conditions",
+      "section": "ABHA Medical Records",
+      "source": "ABHA_MEDICAL",
+      "label": "Diagnosed Chronic or Metabolic Conditions (ICD-10)",
+      "type": "select",
+      "required": true,
+      "options": [
+        "None",
+        "Mild / Lifestyle Managed (Controlled)",
+        "Moderate Chronic Condition",
+        "Severe / Uncontrolled Condition"
+      ],
+      "help_text": "Auto-filled from ABHA FHIR clinical diagnoses and ICD-10 coding."
+    },
+    {
+      "id": "abha_ongoing_medications",
+      "section": "ABHA Medical Records",
+      "source": "ABHA_MEDICAL",
+      "label": "Active Prescription Medications in ABHA Records",
+      "type": "radio",
+      "required": true,
+      "options": [
+        "None / Preventive Supplements Only",
+        "Maintenance Prescription Active",
+        "Multi-Drug Therapy"
+      ],
+      "help_text": "Auto-filled from ABHA OPD and active prescription history."
+    },
+    {
+      "id": "abha_vitals_lab_status",
+      "section": "ABHA Medical Records",
+      "source": "ABHA_MEDICAL",
+      "label": "Latest Vitals, ECG & Metabolic Lab Panel Status (HbA1c / BP / Lipids)",
+      "type": "select",
+      "required": true,
+      "options": [
+        "Normal Across All Panels",
+        "Normal Vitals · Borderline Lipid Panel",
+        "Elevated / Abnormal Lab Markers"
+      ],
+      "help_text": "Auto-filled from ABHA Diagnostic Lab Panels & Preventive Vitals / ECG bundle."
+    }
+  ]
+}

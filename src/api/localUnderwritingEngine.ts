@@ -1,8 +1,9 @@
 import aadhaarData from '@/data/illustrations/aadhaar_mock.json'
 import diseasesData from '@/data/illustrations/diseases.json'
 import productsData from '@/data/illustrations/products.json'
-import rateTableData from '@/data/illustrations/rate_table.json'
 import uwRulesData from '@/data/illustrations/uw_rules.json'
+import { calculationApi } from '@/api/calculationApi'
+import { generateWithVertexLlm } from '@/api/llmClient'
 import type {
   AgentEvent,
   AgentEventType,
@@ -14,10 +15,7 @@ import type {
   FinancialCheck,
   IncomeBand,
   MedicalAssessment,
-  ModePremium,
   OtpSent,
-  Premium,
-  PremiumMode,
   ProductOption,
   Profile,
   Quote,
@@ -166,14 +164,6 @@ function buildProfile(number: string): Profile {
   }
 }
 
-function getAgeBand(age: number): string {
-  for (const band of rateTableData.age_bands) {
-    const [lo, hi] = band.split('-').map(Number)
-    if (age >= lo && age <= hi) return band
-  }
-  return age < 18 ? '18-25' : '71-80'
-}
-
 function getHlv(age: number, annualIncome: number) {
   const row = uwRulesData.hlv_multipliers.find((m) => age >= m.min_age && age <= m.max_age) ?? { multiple: 10 }
   return { annual_income: annualIncome, multiplier: row.multiple, max_hlv: annualIncome * row.multiple }
@@ -312,95 +302,10 @@ function scoreProducts(age: number, gender: 'M' | 'F', annualIncome?: number): R
 
 function resolvePptYears(ppt: string, policyTerm: number): number {
   if (ppt === 'SINGLE') return 1
+  if (ppt === 'LIMITED_TERM_MINUS_5') return Math.max(5, policyTerm - 5)
   if (ppt === 'LIMITED_10') return Math.min(10, policyTerm)
   if (ppt === 'LIMITED_15') return Math.min(15, policyTerm)
   return policyTerm
-}
-
-function calculatePremium(
-  productCode: string,
-  age: number,
-  gender: 'M' | 'F',
-  smoker: boolean,
-  sumAssured: number,
-  policyTerm: number,
-  ppt: string,
-  mode: PremiumMode,
-  medicalLoadingPct: number,
-): Premium {
-  const rates = (rateTableData.rates as Record<string, Record<string, Record<string, Record<string, number>>>>)[productCode]
-  const band = getAgeBand(age)
-  const smokerKey = smoker ? 'Y' : 'N'
-  const rate = rates?.[gender]?.[smokerKey]?.[band] ?? 4.5
-
-  const basePremium = (sumAssured / 1000) * rate
-  let rebatePct = 0
-  if (productCode === 'LIC-894') {
-    const cfg = rateTableData.high_sa_rebate['LIC-894']
-    const bandIdx = cfg.sa_bands.findIndex((b) => sumAssured >= b.min && (b.max === null || sumAssured < b.max))
-    const ageGrp = cfg.age_groups.find((g) => age >= g.min_age && age <= g.max_age)
-    if (bandIdx >= 0 && ageGrp) rebatePct = ageGrp.pct[bandIdx] ?? 0
-  }
-  const rebateAmount = (basePremium * rebatePct) / 100
-  const afterRebate = basePremium - rebateAmount
-
-  const singlePremium = ppt === 'SINGLE'
-  const pptFactor = singlePremium
-    ? policyTerm * rateTableData.single_premium_term_factor
-    : ((rateTableData.ppt_factors as Record<string, number>)[ppt] ?? 1)
-  const pptAdjusted = afterRebate * pptFactor
-  const pptAdjustment = pptAdjusted - afterRebate
-
-  const medLoadingAmt = (pptAdjusted * medicalLoadingPct) / 100
-  const netAnnual = Math.round(pptAdjusted + medLoadingAmt)
-  const gstPct = rateTableData.gst_pct
-
-  const buildMode = (m: PremiumMode): ModePremium => {
-    const modalPct = m === 'HALF_YEARLY' && !singlePremium ? 2 : 0
-    const instalments = m === 'HALF_YEARLY' && !singlePremium ? 2 : 1
-    const preGst = Math.round((netAnnual * (1 + modalPct / 100)) / instalments)
-    const gstAmt = Math.round((preGst * gstPct) / 100)
-    const totalInst = preGst + gstAmt
-    return {
-      modal_loading_pct: modalPct,
-      instalments_per_year: instalments,
-      instalment_pre_gst: preGst,
-      gst_amount: gstAmt,
-      total_instalment: totalInst,
-      annual_premium_with_gst: totalInst * instalments,
-    }
-  }
-
-  const modes: Record<string, ModePremium> = {
-    YEARLY: buildMode('YEARLY'),
-    ...(singlePremium ? {} : { HALF_YEARLY: buildMode('HALF_YEARLY') }),
-  }
-  const chosen = modes[mode] ?? modes.YEARLY
-
-  return {
-    rate_label: rateTableData._label,
-    age_band: band,
-    rate_per_1000_sa: rate,
-    base_premium: Math.round(basePremium),
-    rebate_pct: rebatePct,
-    rebate_amount: Math.round(rebateAmount),
-    ppt_factor: pptFactor,
-    ppt_adjustment: Math.round(pptAdjustment),
-    medical_loading_pct: medicalLoadingPct,
-    medical_loading_amount: Math.round(medLoadingAmt),
-    net_annual_premium: netAnnual,
-    mode: singlePremium ? 'YEARLY' : mode,
-    modal_loading_pct: chosen.modal_loading_pct,
-    modal_loading_amount: Math.round((netAnnual * chosen.modal_loading_pct) / 100),
-    instalments_per_year: chosen.instalments_per_year,
-    instalment_pre_gst: chosen.instalment_pre_gst,
-    gst_pct: gstPct,
-    gst_amount: chosen.gst_amount,
-    total_instalment: chosen.total_instalment,
-    annual_premium_with_gst: chosen.annual_premium_with_gst,
-    modes,
-    single_premium: singlePremium,
-  }
 }
 
 function assessMedical(diseaseCodes: string[]): MedicalAssessment {
@@ -637,28 +542,40 @@ export const localUnderwritingEngine = {
     emit(s, run, 'Medical Risk Agent', 'DECISION', `Medical assessment: ${medical.decision} (EMR ${medical.emr_total} pts)`, { emr_total: medical.emr_total }, 'medical', medical.decision === 'STP_ACCEPT' ? 'done' : 'warning')
 
     await wait(180)
-    emit(s, run, 'Pricing Agent', 'THINKING', 'Computing base rate, rebates, PPT factors, medical loading & GST…', null, 'pricing', 'running')
-    await wait(260)
-    const premium = calculatePremium(
-      rawProduct.code,
-      profile.age,
-      profile.gender,
-      body.smoker,
-      body.sum_assured,
-      body.policy_term,
-      body.ppt,
-      (body.mode === 'HALF_YEARLY' ? 'HALF_YEARLY' : 'YEARLY'),
-      medical.loading_pct,
+    emit(s, run, 'Pricing Agent', 'THINKING', `Calling BaNCS Calculation API (/bancs-calc/api/v1/premium/calculate) for ${rawProduct.code}…`, null, 'pricing', 'running')
+    const premium = await calculationApi.calculatePremium({
+      product_code: rawProduct.code,
+      age: profile.age,
+      gender: profile.gender,
+      smoker: body.smoker,
+      sum_assured: body.sum_assured,
+      policy_term: body.policy_term,
+      ppt: body.ppt,
+      mode: body.mode,
+      medical_loading_pct: medical.loading_pct,
+      annual_income: income,
+      existing_premiums: body.existing_premiums,
+    })
+    emit(
+      s,
+      run,
+      'Pricing Agent',
+      'TOOL_RESULT',
+      `BaNCS Calculation API computed annual premium ₹${premium.annual_premium_with_gst.toLocaleString('en-IN')} incl. ${premium.gst_pct}% GST`,
+      { annual_premium_with_gst: premium.annual_premium_with_gst, gst_pct: premium.gst_pct },
+      'pricing',
+      'done',
     )
-    emit(s, run, 'Pricing Agent', 'TOOL_RESULT', `Computed annual premium ₹${premium.annual_premium_with_gst.toLocaleString('en-IN')} incl. 18% GST`, { annual_premium_with_gst: premium.annual_premium_with_gst }, 'pricing', 'done')
 
     await wait(180)
     emit(s, run, 'Financial UW Agent', 'THINKING', 'Checking Human Life Value (HLV), Premium-to-Income Ratio (PIR) & income floor…', null, 'financial', 'running')
-    await wait(280)
-    const hlv = getHlv(profile.age, income)
-    const hlv_ratio = hlv.max_hlv > 0 ? Number((body.sum_assured / hlv.max_hlv).toFixed(2)) : 99
+    await wait(240)
+    const hlv = premium.hlv
+      ? { annual_income: premium.hlv.annual_income, multiplier: premium.hlv.multiplier, max_hlv: premium.hlv.max_hlv }
+      : getHlv(profile.age, income)
+    const hlv_ratio = premium.hlv?.hlv_ratio ?? (hlv.max_hlv > 0 ? Number((body.sum_assured / hlv.max_hlv).toFixed(2)) : 99)
     const totalAnnualPrem = (premium.single_premium ? premium.annual_premium_with_gst / body.policy_term : premium.annual_premium_with_gst) + body.existing_premiums
-    const pir = income > 0 ? Number((totalAnnualPrem / income).toFixed(3)) : 1
+    const pir = premium.hlv?.pir ?? (income > 0 ? Number((totalAnnualPrem / income).toFixed(3)) : 1)
 
     const checks: FinancialCheck[] = []
     const flags: string[] = []
@@ -751,12 +668,35 @@ export const localUnderwritingEngine = {
     emit(s, run, 'Decision Agent', 'DECISION', `Final Decision: ${DECISION_LABELS[finalDecision]}`, { decision: finalDecision }, 'decision', finalDecision === 'STP_ACCEPT' || finalDecision === 'RATED' ? 'done' : 'warning')
     emit(s, run, 'Orchestrator', 'DONE', 'All agents finished', { ok: true, flow: 'quote' }, 'plan')
 
+    const fallbackNarrative = `${profile.name} (${profile.age} yrs) was evaluated for ${rawProduct.name} with ₹${body.sum_assured.toLocaleString('en-IN')} cover over ${body.policy_term} years.`
+    const llmNarrative = await generateWithVertexLlm({
+      systemInstruction:
+        'You are CoverNova’s life insurance illustration assistant. Write 2 concise, friendly plain-English sentences explaining the calculated premium, HLV adequacy, and key financial/medical inputs. Never invent numbers or alter the premium.',
+      prompt: JSON.stringify({
+        applicant_age: profile.age,
+        product: rawProduct.name,
+        insurer: rawProduct.insurer,
+        sum_assured_inr: body.sum_assured,
+        policy_term_years: body.policy_term,
+        mode: body.mode,
+        instalment_with_gst_inr: premium?.total_instalment ?? null,
+        hlv_max_inr: financial.hlv.max_hlv,
+        hlv_ratio: financial.hlv_ratio,
+        pir_pct: Number((financial.pir * 100).toFixed(1)),
+        medical_emr_points: medical.emr_total,
+        medical_loading_pct: medical.loading_pct,
+      }),
+      maxOutputTokens: 180,
+      temperature: 0.2,
+      timeoutMs: 9000,
+    })
+
     const quote: Quote = {
       quote_id: `Q-${Math.random().toString(16).slice(2, 12).toUpperCase()}`,
       created_at: new Date().toISOString(),
       run_id: run,
       session_id: s.id,
-      disclaimer: 'Illustrative quotation generated by CoverNova local agentic underwriting engine using policy-aligned demo rates.',
+      disclaimer: 'Illustrative quotation generated by CoverNova agentic engine using policy-aligned rates.',
       product: {
         code: rawProduct.code,
         name: rawProduct.name,
@@ -780,8 +720,8 @@ export const localUnderwritingEngine = {
         sum_assured: body.sum_assured,
         policy_term: body.policy_term,
         ppt: body.ppt,
-        ppt_years: resolvePptYears(body.ppt, body.policy_term),
-        mode: body.mode,
+        ppt_years: premium.ppt_years ?? resolvePptYears(body.ppt, body.policy_term),
+        mode: premium.mode,
         existing_premiums: body.existing_premiums,
         conditions: medical.items.map(({ code, name, system }) => ({ code, name, system })),
       },
@@ -796,7 +736,7 @@ export const localUnderwritingEngine = {
         'Assessed income uses the prudent lower bound of the selected salary range.',
         'GST applied at 18% on base + loading + modal adjustments.',
       ],
-      narrative: `${profile.name} (${profile.age} yrs) was evaluated for ${rawProduct.name} with ₹${body.sum_assured.toLocaleString('en-IN')} cover over ${body.policy_term} years. Decision: ${DECISION_LABELS[finalDecision]}.`,
+      narrative: llmNarrative?.text || fallbackNarrative,
       can_proceed: finalDecision !== 'DECLINE',
     }
 
@@ -813,6 +753,45 @@ export const localUnderwritingEngine = {
   async ask(sessionId: string, question: string, quoteId?: string): Promise<{ answer: string; sources: string[] }> {
     const s = getSession(sessionId)
     const q = quoteId ? quotes.get(quoteId) : undefined
+
+    const llmReply = await generateWithVertexLlm({
+      systemInstruction:
+        'You are CoverNova’s Insurance Illustrations AI Agent. Answer the user’s question accurately in 2–4 concise, jargon-free sentences using ONLY the provided session/quotation facts. Do not invent numbers.',
+      prompt: JSON.stringify({
+        question,
+        profile: s.profile ? { age: s.profile.age, gender: s.profile.gender, state: s.profile.address.state } : null,
+        selected_product_code: s.selectedCode,
+        recommended_product_code: s.recommendedCode,
+        quote: q
+          ? {
+              quote_id: q.quote_id,
+              product: q.product.name,
+              sum_assured: q.inputs.sum_assured,
+              policy_term: q.inputs.policy_term,
+              mode: q.inputs.mode,
+              premium_total_instalment: q.premium?.total_instalment ?? null,
+              gst_pct: q.premium?.gst_pct ?? 18,
+              hlv_max: q.underwriting.financial.hlv.max_hlv,
+              hlv_ratio: q.underwriting.financial.hlv_ratio,
+              pir_pct: Number((q.underwriting.financial.pir * 100).toFixed(1)),
+              emr_points: q.underwriting.medical.emr_total,
+              medical_loading_pct: q.underwriting.medical.loading_pct,
+              documents: q.documents,
+            }
+          : null,
+      }),
+      maxOutputTokens: 260,
+      temperature: 0.2,
+      timeoutMs: 10000,
+    })
+
+    if (llmReply?.text) {
+      return {
+        answer: llmReply.text,
+        sources: [`Vertex AI · ${llmReply.model}`, q ? `Quote ${q.quote_id}` : 'CoverNova Session Context'],
+      }
+    }
+
     const lower = question.toLowerCase()
     if (lower.includes('hlv') || lower.includes('income')) {
       return {

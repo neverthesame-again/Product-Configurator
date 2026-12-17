@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Award,
@@ -9,12 +10,20 @@ import {
   HeartPulse,
   Info,
   PiggyBank,
+  Server,
   Shield,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   TrendingUp,
 } from 'lucide-react'
+import {
+  calculationApi,
+  type AvivaLifeShieldCalcResponse,
+  type BimaJyotiCalcResponse,
+  type DhanSurakshaCalcResponse,
+  type JeevanArogyaCalcResponse,
+} from '@/api/calculationApi'
 import { FLAGSHIP_CONFIGS, FLAGSHIP_META, FLAGSHIP_PRODUCTS } from '@/data/flagshipProducts'
 import { cn } from '@/lib/utils'
 import { formatINR, useAnimatedNumber } from '@/lib/motion'
@@ -24,6 +33,85 @@ import { Input } from '@/components/ui/form'
 import { Modal, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/overlay'
 import { ContentPanel, FormField, StatusBadge } from '@/components/page'
 import { RotatingPlanOrb } from '@/components/Visual3D'
+
+/* ---------- Shared Remote Calculation Hook & Status Pill ---------- */
+
+function useRemoteCalculation<TRes>(
+  fetcher: (signal: AbortSignal) => Promise<TRes>,
+  deps: React.DependencyList,
+) {
+  const [data, setData] = React.useState<TRes | null>(null)
+  const [loading, setLoading] = React.useState(true)
+  const [error, setError] = React.useState<string | null>(null)
+  const [retryCount, setRetryCount] = React.useState(0)
+
+  React.useEffect(() => {
+    const controller = new AbortController()
+    setLoading(true)
+    const timer = window.setTimeout(() => {
+      fetcher(controller.signal)
+        .then((res) => {
+          if (!controller.signal.aborted) {
+            setData(res)
+            setError(null)
+            setLoading(false)
+          }
+        })
+        .catch((err) => {
+          if (err instanceof DOMException && err.name === 'AbortError') return
+          if (!controller.signal.aborted) {
+            setError(err instanceof Error ? err.message : 'Calculation API request failed.')
+            setLoading(false)
+          }
+        })
+    }, 80)
+
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [...deps, retryCount])
+
+  return { data, loading, error, retry: () => setRetryCount((c) => c + 1) }
+}
+
+function CalcApiStatusBar({
+  productCode,
+  loading,
+  error,
+  onRetry,
+}: {
+  productCode: string
+  loading: boolean
+  error: string | null
+  onRetry: () => void
+}) {
+  if (error) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-900">
+        <span className="flex items-center gap-2">
+          <AlertTriangle className="size-4 shrink-0 text-rose-600" />
+          <span>{error}</span>
+        </span>
+        <Button size="sm" variant="outline" onClick={onRetry}>
+          Retry API
+        </Button>
+      </div>
+    )
+  }
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-1.5 text-[11px] text-slate-600">
+      <span className="flex items-center gap-1.5 font-medium text-navy-800">
+        <Server className="size-3.5 text-emerald-600" />
+        BaNCS Calculation API · <code className="rounded bg-slate-200/70 px-1 py-0.5 text-[10px]">{productCode}</code>
+      </span>
+      <span className={cn('font-medium', loading ? 'text-amber-700' : 'text-emerald-700')}>
+        {loading ? 'Recalculating…' : 'Live · /bancs-calc/api/v1/benefits/calculate'}
+      </span>
+    </div>
+  )
+}
 
 /* ---------- Shared Animated Metric Tile ---------- */
 
@@ -62,7 +150,7 @@ function AnimatedStatTile({
   )
 }
 
-/* ---------- 1. LIC's Jeevan Arogya Simulator ---------- */
+/* ---------- 1. LIC's Jeevan Arogya Simulator (Java Spring Boot API) ---------- */
 
 function JeevanArogyaSimulator() {
   const [idb, setIdb] = React.useState(2000)
@@ -70,33 +158,23 @@ function JeevanArogyaSimulator() {
   const [ncbCycles, setNcbCycles] = React.useState(1)
   const [stayDays, setStayDays] = React.useState(7)
   const [icuDays, setIcuDays] = React.useState(2)
+  const [day1InIcu, setDay1InIcu] = React.useState(false)
   const [surgeryCat, setSurgeryCat] = React.useState<1 | 2 | 3 | 4>(1)
+  const [osbDays, setOsbDays] = React.useState(4)
 
   const cappedIcu = Math.min(icuDays, stayDays)
-  const autoStepAdd = Math.min(0.5 * idb, 0.05 * idb * (policyYear - 1))
-  const ncbAdd = 0.05 * idb * ncbCycles
-  const adb = idb + autoStepAdd + ncbAdd
+  const { data, loading, error, retry } = useRemoteCalculation<JeevanArogyaCalcResponse>(
+    (signal) =>
+      calculationApi.calculateBenefit<JeevanArogyaCalcResponse>(
+        'LIC-JA',
+        { idb, policyYear, ncbCycles, stayDays, icuDays: cappedIcu, day1InIcu, surgeryCategory: surgeryCat, osbDays },
+        signal,
+      ),
+    [idb, policyYear, ncbCycles, stayDays, cappedIcu, day1InIcu, surgeryCat, osbDays],
+  )
 
-  // Policy rule: < 7 continuous days excludes first 24 hrs (Day 1)
-  const payableDays = stayDays < 7 ? Math.max(0, stayDays - 1) : stayDays
-  const payableIcu = Math.min(cappedIcu, payableDays)
-  const payableWard = Math.max(0, payableDays - payableIcu)
-  const hcbPayout = payableWard * adb + payableIcu * 2 * adb
-
-  const msbSA = 100 * adb
-  const catPct = { 1: 1.0, 2: 0.6, 3: 0.4, 4: 0.2 }[surgeryCat]
-  const msbPayout = msbSA * catPct
-  const ambulance = surgeryCat <= 2 ? 1000 : 0
-  const quickCash = surgeryCat <= 2 ? msbPayout * 0.5 : 0
-  const dayCarePayout = 5 * adb
-
-  const progression = [1, 4, 7, 10, 13].map((yr) => {
-    const step = Math.min(0.5 * idb, 0.05 * idb * (yr - 1))
-    const cycles = Math.floor((yr - 1) / 3)
-    const total = idb + step + cycles * 0.05 * idb
-    return { yr, total }
-  })
-  const maxProg = Math.max(...progression.map((p) => p.total))
+  const progression = data?.progression ?? []
+  const maxProg = Math.max(1, ...progression.map((p) => p.totalAdb))
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -174,7 +252,7 @@ function JeevanArogyaSimulator() {
             <input
               type="range"
               min={2}
-              max={15}
+              max={35}
               value={stayDays}
               onChange={(e) => {
                 const d = Number(e.target.value)
@@ -198,6 +276,33 @@ function JeevanArogyaSimulator() {
               className="aegis-slider w-full"
             />
           </div>
+        </div>
+
+        {stayDays < 7 && cappedIcu > 0 && (
+          <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
+            <span className="font-medium text-slate-700">Admitted to ICU on Day 1? (Day 1 excluded from ICU)</span>
+            <input
+              type="checkbox"
+              checked={day1InIcu}
+              onChange={(e) => setDay1InIcu(e.target.checked)}
+              className="size-4 accent-emerald-600"
+            />
+          </label>
+        )}
+
+        <div>
+          <div className="mb-1.5 flex justify-between text-xs font-medium">
+            <span className="text-slate-600">Other Surgical Benefit (OSB) Days (2× ADB)</span>
+            <span className="font-bold text-navy-900">{osbDays} days</span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={policyYear === 1 ? 15 : 30}
+            value={Math.min(osbDays, policyYear === 1 ? 15 : 30)}
+            onChange={(e) => setOsbDays(Number(e.target.value))}
+            className="aegis-slider w-full"
+          />
         </div>
 
         <div>
@@ -224,38 +329,52 @@ function JeevanArogyaSimulator() {
 
         <p className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 p-2.5 text-xs text-emerald-900">
           <Info className="mt-0.5 size-3.5 shrink-0 text-emerald-600" />
-          {stayDays >= 7
-            ? 'Stay is ≥ 7 continuous days — Day 1 Hospital Cash is included automatically!'
-            : 'Per Part C Cl. 1.I, stays under 7 days exclude the first 24 hours (Day 1). Try 7+ days to unlock Day 1.'}
+          {data?.day1Excluded
+            ? `Per Part C Cl. 1.I, stays under 7 days exclude Day 1 (deducted from ${data.day1DeductedFrom}). Yr ${policyYear} annual cap: ${data.annualHcbDayCap}d (${data.annualIcuDayCap}d ICU).`
+            : `Stay is ≥ 7 continuous days — Day 1 Hospital Cash is included! Yr ${policyYear} annual cap: ${data?.annualHcbDayCap ?? (policyYear === 1 ? 30 : 90)}d (${data?.annualIcuDayCap ?? (policyYear === 1 ? 15 : 45)}d ICU).`}
         </p>
       </div>
 
       {/* Live Output */}
       <div className="flex flex-col gap-4 lg:col-span-7">
+        <CalcApiStatusBar productCode="LIC-JA" loading={loading} error={error} onRetry={retry} />
+
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <AnimatedStatTile
             highlight
             label={`Major Surgical Payout (Cat ${surgeryCat})`}
-            value={msbPayout + ambulance}
-            sub={`100× ADB (${formatINR(msbSA)}) × ${catPct * 100}%${ambulance ? ' + ₹1,000 Ambulance' : ''}`}
+            value={data?.totalMajorSurgicalPayout ?? 0}
+            sub={
+              data
+                ? `100× ADB (${formatINR(data.msbSumAssured)}) × ${data.surgeryCategoryPct}%${data.ambulanceBenefit ? ' + ₹1,000 Ambulance' : ''}`
+                : 'Calculating via Spring Boot API…'
+            }
           />
           <AnimatedStatTile
             label="Applicable Daily Benefit (ADB)"
-            value={adb}
-            sub={`Base ${formatINR(idb)} + ${formatINR(autoStepAdd)} Step-Up + ${formatINR(ncbAdd)} NCB`}
-          />
-          <AnimatedStatTile
-            label={`Hospital Cash (${payableDays} payable days)`}
-            value={hcbPayout}
-            sub={`${payableWard} ward days (1×) + ${payableIcu} ICU days (2×)`}
-          />
-          <AnimatedStatTile
-            label={surgeryCat <= 2 ? '50% Quick Cash Advance + Waiver' : 'Day Care Procedure Payout'}
-            value={surgeryCat <= 2 ? quickCash : dayCarePayout}
+            value={data?.adb ?? 0}
             sub={
-              surgeryCat <= 2
-                ? 'Paid during hospitalization + 1-Yr Total Premium Waiver!'
-                : `5× ADB fixed lump sum for 140 listed day care surgeries`
+              data
+                ? `Base ${formatINR(data.idb)} + ${formatINR(data.autoStepAdd)} Step-Up + ${formatINR(data.ncbAdd)} NCB`
+                : 'Fetching ADB breakdown…'
+            }
+          />
+          <AnimatedStatTile
+            label={`Hospital Cash (${data?.payableDays ?? 0} payable days)`}
+            value={data?.hcbPayout ?? 0}
+            sub={
+              data
+                ? `${data.payableWardDays} ward days (1×) + ${data.payableIcuDays} ICU days (2×)`
+                : 'Calculating HCB…'
+            }
+          />
+          <AnimatedStatTile
+            label={data?.premiumWaiverEligible ? '50% Quick Cash Advance + Waiver' : 'Other Surgical Benefit (OSB)'}
+            value={data?.premiumWaiverEligible ? (data.quickCashAdvance ?? 0) : (data?.osbPayout ?? 0)}
+            sub={
+              data?.premiumWaiverEligible
+                ? `Paid during hospitalization + 1-Yr Waiver · OSB (${data.payableOsbDays}d): ${formatINR(data.osbPayout)}`
+                : `2× ADB × ${data?.payableOsbDays ?? 0}d (cap ${data?.osbAnnualCapDays ?? 45}d) · Day Care: ${formatINR(data?.dayCarePayout ?? 0)}`
             }
           />
         </div>
@@ -266,17 +385,19 @@ function JeevanArogyaSimulator() {
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
               Auto Step-Up (+5%/yr) + Uncapped No Claim Benefit Growth
             </p>
-            <span className="text-xs font-semibold text-emerald-700">Day Care = {formatINR(dayCarePayout)}</span>
+            <span className="text-xs font-semibold text-emerald-700">
+              Day Care = {formatINR(data?.dayCarePayout ?? 0)} · OSB = {formatINR(data?.osbPayout ?? 0)}
+            </span>
           </div>
           <div className="grid h-28 grid-cols-5 items-end gap-3 pt-2">
             {progression.map((p) => (
-              <div key={p.yr} className="flex h-full flex-col items-center justify-end gap-1.5">
-                <span className="text-[11px] font-semibold tabular-nums text-navy-800">{formatINR(p.total)}</span>
+              <div key={p.policyYear} className="flex h-full flex-col items-center justify-end gap-1.5">
+                <span className="text-[11px] font-semibold tabular-nums text-navy-800">{formatINR(p.totalAdb)}</span>
                 <div
                   className="animate-grow-bar w-full rounded-t-md bg-gradient-to-t from-emerald-600 to-teal-400 transition-all duration-300"
-                  style={{ height: `${Math.max(24, (p.total / maxProg) * 100)}%` }}
+                  style={{ height: `${Math.max(24, (p.totalAdb / maxProg) * 100)}%` }}
                 />
-                <span className="text-[11px] text-slate-500">Yr {p.yr}</span>
+                <span className="text-[11px] text-slate-500">Yr {p.policyYear}</span>
               </div>
             ))}
           </div>
@@ -286,37 +407,24 @@ function JeevanArogyaSimulator() {
   )
 }
 
-/* ---------- 2. LIC's Bima Jyoti Simulator ---------- */
-
-const BIMA_GSV_20: { yr: number; pct: number }[] = [
-  { yr: 2, pct: 30 },
-  { yr: 4, pct: 50 },
-  { yr: 8, pct: 52.5 },
-  { yr: 10, pct: 57.5 },
-  { yr: 14, pct: 67.5 },
-  { yr: 16, pct: 72.5 },
-  { yr: 19, pct: 90 },
-  { yr: 20, pct: 90 },
-]
+/* ---------- 2. LIC's Bima Jyoti Simulator (Java Spring Boot API) ---------- */
 
 function BimaJyotiSimulator() {
   const [bsa, setBsa] = React.useState(1_000_000)
   const [term, setTerm] = React.useState(15)
   const [settlementYrs, setSettlementYrs] = React.useState<0 | 5 | 10 | 15>(0)
 
-  const annualGA = (bsa / 1000) * 50
-  const totalGA = annualGA * term
-  const maturityTotal = bsa + totalGA
-  // Illustrative annualised premium (~BSA / (term - 4) approx for PPT = Term - 5)
-  const ppt = term - 5
-  const estAnnualPremium = Math.round((bsa * 0.92) / ppt)
-  const deathSA = Math.max(bsa * 1.25, estAnnualPremium * 7)
-  const maxDeathPayout = deathSA + totalGA
+  const { data, loading, error, retry } = useRemoteCalculation<BimaJyotiCalcResponse>(
+    (signal) =>
+      calculationApi.calculateBenefit<BimaJyotiCalcResponse>(
+        'LIC-BJ',
+        { bsa, term, settlementYears: settlementYrs, settlementMode: 'YEARLY' },
+        signal,
+      ),
+    [bsa, term, settlementYrs],
+  )
 
-  // Settlement instalment @ 4.71% p.a. effective (Page 11)
-  const r = 0.0471
-  const yearlyInstalment =
-    settlementYrs > 0 ? (maturityTotal * r) / (1 - Math.pow(1 + r, -settlementYrs)) / (1 + r) : 0
+  const gsvCurve = data?.gsvCurve ?? []
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -352,7 +460,7 @@ function BimaJyotiSimulator() {
         <div>
           <div className="mb-1.5 flex justify-between text-xs font-medium">
             <span className="text-slate-600">Policy Term (Annexure-4 Supported)</span>
-            <span className="font-bold text-navy-900">{term} Years (PPT ~ {ppt} yrs)</span>
+            <span className="font-bold text-navy-900">{term} Years (PPT = {data?.ppt ?? term - 5} yrs)</span>
           </div>
           <input
             type="range"
@@ -391,57 +499,89 @@ function BimaJyotiSimulator() {
           </div>
         </div>
 
-        <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/70 p-2.5 text-xs text-amber-900">
-          <Info className="mt-0.5 size-3.5 shrink-0 text-amber-600" />
-          Policy Loan up to <strong>90% of Surrender Value</strong> (in-force) or <strong>80%</strong> (paid-up) is unlocked after 2 full years of premiums.
-        </p>
+        {data?.fallbackToLumpSum ? (
+          <p className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50/80 p-2.5 text-xs text-rose-900">
+            <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-rose-600" />
+            Calculated instalment ({formatINR(data.calculatedInstalment)}/yr) is below the official <strong>₹50,000/yr</strong> floor (Part D Cl. 9). Proceeds revert to <strong>Lump Sum</strong>.
+          </p>
+        ) : (
+          <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/70 p-2.5 text-xs text-amber-900">
+            <Info className="mt-0.5 size-3.5 shrink-0 text-amber-600" />
+            Policy Loan up to <strong>90% of Surrender Value</strong> (in-force) or <strong>80%</strong> (paid-up) is unlocked after 2 full years. Yr {data?.selectedSurrenderYear ?? 10} Est. GSV (Prem + GA): <strong>{formatINR(data?.estimatedTotalGsv ?? 0)}</strong>.
+          </p>
+        )}
       </div>
 
       <div className="flex flex-col gap-4 lg:col-span-7">
+        <CalcApiStatusBar productCode="LIC-BJ" loading={loading} error={error} onRetry={retry} />
+
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <AnimatedStatTile
             highlight
             label="Guaranteed Maturity Benefit"
-            value={maturityTotal}
-            sub={`Basic SA ${formatINR(bsa, true)} + ${formatINR(totalGA, true)} Guaranteed Additions`}
+            value={data?.maturityTotal ?? 0}
+            sub={
+              data
+                ? `Basic SA ${formatINR(data.bsa, true)} + ${formatINR(data.totalGa, true)} Guaranteed Additions`
+                : 'Calculating via Spring Boot API…'
+            }
           />
           <AnimatedStatTile
             label="Annual Guaranteed Addition"
-            value={annualGA}
+            value={data?.annualGa ?? 0}
             sub={`₹50 × ${bsa / 1000} thousand added every year for ${term} yrs`}
           />
           <AnimatedStatTile
             label="Minimum Death Cover (Day 1)"
-            value={deathSA}
-            sub={`Higher of 125% BSA or 7× AP (+ accrued GA up to ${formatINR(maxDeathPayout, true)})`}
+            value={data?.deathBenefitDay1 ?? 0}
+            sub={
+              data
+                ? `Max(125% BSA, 7× AP) · ≥105% TPP floor (${formatINR(data.statutory105PctFloor, true)}) · Max: ${formatINR(data.maxDeathPayout, true)}`
+                : 'Calculating death cover…'
+            }
           />
           <AnimatedStatTile
-            label={settlementYrs > 0 ? `Yearly Settlement (${settlementYrs} yrs)` : 'Accrued Additions Share'}
-            value={settlementYrs > 0 ? yearlyInstalment : totalGA}
+            label={
+              settlementYrs > 0
+                ? data?.fallbackToLumpSum
+                  ? 'Reverts to Lump Sum (< ₹50k floor)'
+                  : `Yearly Settlement (${settlementYrs} yrs)`
+                : 'Accrued Additions Share'
+            }
+            value={
+              settlementYrs > 0
+                ? data?.fallbackToLumpSum
+                  ? (data.maturityTotal ?? 0)
+                  : (data?.calculatedInstalment ?? 0)
+                : (data?.totalGa ?? 0)
+            }
             sub={
               settlementYrs > 0
-                ? `Paid in advance at 4.71% p.a. (min ₹50,000/yr floor)`
-                : `+${Math.round((totalGA / bsa) * 100)}% guaranteed boost on top of Basic SA`
+                ? data?.fallbackToLumpSum
+                  ? `Instalment ${formatINR(data.calculatedInstalment)} < ₹50,000/yr minimum`
+                  : `Paid in advance at 4.71% p.a. (meets ₹50,000/yr floor)`
+                : `+${Math.round(((data?.totalGa ?? 0) / bsa) * 100)}% guaranteed boost on top of Basic SA`
             }
           />
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="mb-3 flex items-center justify-between">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-              Official Annexure-4 GSV Curve (% of Total Premiums Paid · Term 20)
+              Official Annexure-4 GSV Curve (Term {term} · Premiums % / GA %)
             </p>
-            <span className="text-xs font-semibold text-amber-700">Reaches 90% GSV</span>
+            <span className="text-xs font-semibold text-amber-700">90% Prem · 35% GA at Maturity</span>
           </div>
-          <div className="grid h-28 grid-cols-8 items-end gap-2 pt-2">
-            {BIMA_GSV_20.map((g) => (
-              <div key={g.yr} className="flex h-full flex-col items-center justify-end gap-1">
-                <span className="text-[10px] font-semibold tabular-nums text-navy-800">{g.pct}%</span>
+          <div className="grid h-32 grid-cols-8 items-end gap-2 pt-2">
+            {gsvCurve.map((g) => (
+              <div key={g.policyYear} className="flex h-full flex-col items-center justify-end gap-1">
+                <span className="text-[10px] font-semibold tabular-nums text-navy-800">{g.premiumGsvPct}%</span>
                 <div
                   className="animate-grow-bar w-full rounded-t-md bg-gradient-to-t from-amber-600 to-amber-300"
-                  style={{ height: `${g.pct}%` }}
+                  style={{ height: `${g.premiumGsvPct}%` }}
                 />
-                <span className="text-[10px] text-slate-500">Y{g.yr}</span>
+                <span className="text-[9px] font-medium tabular-nums text-amber-700">GA {g.gaGsvPct}%</span>
+                <span className="text-[10px] text-slate-500">Y{g.policyYear}</span>
               </div>
             ))}
           </div>
@@ -451,7 +591,7 @@ function BimaJyotiSimulator() {
   )
 }
 
-/* ---------- 3. Aviva Life Shield Premium Simulator ---------- */
+/* ---------- 3. Aviva Life Shield Premium Simulator (Java Spring Boot API) ---------- */
 
 function AvivaShieldSimulator() {
   const [baseSA, setBaseSA] = React.useState(10_000_000)
@@ -462,29 +602,26 @@ function AvivaShieldSimulator() {
   const [term] = React.useState(30)
   const [adbAddOn, setAdbAddOn] = React.useState(true)
 
-  const effectiveSA = React.useMemo(() => {
-    if (saType === 'flat') return baseSA
-    if (saType === 'increasing') {
-      const steps = Math.min(5, Math.floor((claimYear - 1) / 5))
-      return baseSA * (1 + steps * 0.1)
-    }
-    return Math.max(0, baseSA - (baseSA * (claimYear - 1)) / term)
-  }, [baseSA, saType, claimYear, term])
+  const { data, loading, error, retry } = useRemoteCalculation<AvivaLifeShieldCalcResponse>(
+    (signal) =>
+      calculationApi.calculateBenefit<AvivaLifeShieldCalcResponse>(
+        'AVIVA-LSP',
+        {
+          baseSa: baseSA,
+          planOption,
+          saType,
+          payType,
+          claimYear,
+          term,
+          adbAddOn,
+          ptdWaiverAddOn: true,
+        },
+        signal,
+      ),
+    [baseSA, planOption, saType, payType, claimYear, term, adbAddOn],
+  )
 
-  const immediateLump =
-    planOption === 'lump' ? effectiveSA : planOption === '5050' ? effectiveSA * 0.5 : 0
-  const monthlyIncome =
-    planOption === 'income'
-      ? effectiveSA * 0.01
-      : planOption === '5050'
-        ? effectiveSA * 0.5 * 0.01
-        : 0
-  const totalPayout = immediateLump + monthlyIncome * 120
-  const tiAdvance = planOption === 'lump' ? Math.min(effectiveSA * 0.5, 10_000_000) : 0
-  const adbCover = adbAddOn ? Math.min(baseSA, 5_000_000) : 0
-  const earlyExitF = payType === 'single' ? 80 : payType === 'limited' ? 60 : 0
-
-  const gridYears = [1, 6, 11, 16, 21, 26]
+  const trajectory = data?.trajectory ?? []
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -615,21 +752,27 @@ function AvivaShieldSimulator() {
       </div>
 
       <div className="flex flex-col gap-4 lg:col-span-7">
+        <CalcApiStatusBar productCode="AVIVA-LSP" loading={loading} error={error} onRetry={retry} />
+
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <AnimatedStatTile
             highlight
             compact
             label={`Total Death Benefit (Year ${claimYear})`}
-            value={totalPayout}
-            sub={`Effective SA ${formatINR(effectiveSA, true)}${adbCover ? ` + ${formatINR(adbCover, true)} Accidental Add-On` : ''}`}
+            value={data?.totalDeathBenefit ?? 0}
+            sub={
+              data
+                ? `Effective SA ${formatINR(data.effectiveSa, true)}${data.adbCover ? ` + ${formatINR(data.adbCover, true)} Accidental Add-On` : ''}`
+                : 'Calculating via Spring Boot API…'
+            }
           />
           <AnimatedStatTile
-            compact={immediateLump >= 1_000_000}
+            compact={(data?.immediateLumpSum ?? 0) >= 1_000_000}
             label="Immediate Lump Sum Payout"
-            value={immediateLump}
+            value={data?.immediateLumpSum ?? 0}
             sub={
               planOption === 'lump'
-                ? `Includes ${formatINR(tiAdvance, true)} Terminal Illness advance + waiver`
+                ? `Includes ${formatINR(data?.terminalIllnessAdvance ?? 0, true)} Terminal Illness advance + waiver`
                 : planOption === '5050'
                   ? '50% paid immediately upon claim admission'
                   : 'Protect Income pays 100% as 10-yr monthly income'
@@ -637,16 +780,16 @@ function AvivaShieldSimulator() {
           />
           <AnimatedStatTile
             label="Monthly Family Income (10 Yrs)"
-            value={monthlyIncome}
-            sub={monthlyIncome > 0 ? 'Paid for 120 months (every monthly anniversary)' : 'Select Income or 50:50 to enable monthly stream'}
+            value={data?.monthlyIncome ?? 0}
+            sub={(data?.monthlyIncome ?? 0) > 0 ? 'Paid for 120 months (every monthly anniversary)' : 'Select Income or 50:50 to enable monthly stream'}
           />
           <AnimatedStatTile
-            label="Early Exit Value Factor (F)"
-            value={earlyExitF}
-            formatter={(v) => (v > 0 ? `${Math.round(v)}% of Pro-Rata TPP` : 'Regular Pay (0%)')}
+            label={`Early Exit Factor (${data?.earlyExitFactorPct ?? 0}%)`}
+            value={data?.estimatedEarlyExitValue ?? 0}
+            formatter={(v) => ((data?.earlyExitFactorPct ?? 0) > 0 ? formatINR(v) : 'Regular Pay (0%)')}
             sub={
-              earlyExitF > 0
-                ? `${payType === 'single' ? 'Single' : 'Limited'} Pay unlocks Early Exit Value after full PPT`
+              (data?.earlyExitFactorPct ?? 0) > 0
+                ? `${payType === 'single' ? 'Single' : 'Limited'} Pay (${data?.earlyExitFactorPct}% × pro-rata ${data?.outstandingMonths ?? 0}/${data?.originalTermMonths ?? 360} mos)`
                 : 'Switch to Limited (60%) or Single Pay (80%) for Early Exit'
             }
           />
@@ -657,25 +800,21 @@ function AvivaShieldSimulator() {
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
               Sum Assured Trajectory Across Policy Term ({saType} SA)
             </p>
-            <span className="text-xs font-semibold text-indigo-700">Yr {claimYear}: {formatINR(effectiveSA, true)}</span>
+            <span className="text-xs font-semibold text-indigo-700">
+              Yr {claimYear}: {formatINR(data?.effectiveSa ?? 0, true)}
+            </span>
           </div>
           <div className="grid h-28 grid-cols-6 items-end gap-2.5 pt-2">
-            {gridYears.map((yr) => {
-              const val =
-                saType === 'flat'
-                  ? baseSA
-                  : saType === 'increasing'
-                    ? baseSA * (1 + Math.min(5, Math.floor((yr - 1) / 5)) * 0.1)
-                    : Math.max(0, baseSA - (baseSA * (yr - 1)) / term)
-              const pctOfMax = (val / (baseSA * 1.5)) * 100
+            {trajectory.map((pt) => {
+              const pctOfMax = (pt.effectiveSa / (baseSA * 1.5)) * 100
               return (
-                <div key={yr} className="flex h-full flex-col items-center justify-end gap-1">
-                  <span className="text-[10px] font-semibold tabular-nums text-navy-800">{formatINR(val, true)}</span>
+                <div key={pt.policyYear} className="flex h-full flex-col items-center justify-end gap-1">
+                  <span className="text-[10px] font-semibold tabular-nums text-navy-800">{formatINR(pt.effectiveSa, true)}</span>
                   <div
                     className="animate-grow-bar w-full rounded-t-md bg-gradient-to-t from-indigo-600 to-sky-400 transition-all duration-300"
                     style={{ height: `${Math.max(12, pctOfMax)}%` }}
                   />
-                  <span className="text-[10px] text-slate-500">Yr {yr}</span>
+                  <span className="text-[10px] text-slate-500">Yr {pt.policyYear}</span>
                 </div>
               )
             })}
@@ -686,51 +825,25 @@ function AvivaShieldSimulator() {
   )
 }
 
-/* ---------- 4. POS-Aviva Dhan Suraksha Simulator ---------- */
-
-const DS_GSV_MAP: Record<number, number> = {
-  3: 30,
-  4: 50,
-  5: 55,
-  6: 57.5,
-  7: 60,
-  8: 65,
-  9: 70,
-  10: 90,
-  11: 100,
-}
-
-function getGtbPct(age: number): number {
-  if (age <= 25) return 30
-  if (age <= 30) return 25
-  if (age <= 35) return 20
-  if (age <= 40) return 15
-  if (age <= 45) return 10
-  return 6
-}
+/* ---------- 4. POS-Aviva Dhan Suraksha Simulator (Java Spring Boot API) ---------- */
 
 function PosDhanSurakshaSimulator() {
   const [ap, setAp] = React.useState(50_000)
   const [entryAge, setEntryAge] = React.useState(28)
   const [surrenderYr, setSurrenderYr] = React.useState(10)
 
-  const annualInstalment = ap * 1.5
-  const finalLumpSum = ap * 7
-  const gtbPct = getGtbPct(entryAge)
-  const gtbAmount = (ap * gtbPct) / 100
-  const totalGuaranteedPayout = annualInstalment * 5 + finalLumpSum + gtbAmount
-  const deathFloor = Math.max(ap * 10, totalGuaranteedPayout)
-  const gsvPct = DS_GSV_MAP[surrenderYr] ?? 30
-  const gsvValue = (ap * Math.min(surrenderYr, 10) * gsvPct) / 100
+  const { data, loading, error, retry } = useRemoteCalculation<DhanSurakshaCalcResponse>(
+    (signal) =>
+      calculationApi.calculateBenefit<DhanSurakshaCalcResponse>(
+        'AVIVA-DS',
+        { annualPremium: ap, entryAge, surrenderYear: surrenderYr, ppt: 10 },
+        signal,
+      ),
+    [ap, entryAge, surrenderYr],
+  )
 
-  const payoutBars = [
-    { label: 'Payout Yr 1', amt: annualInstalment },
-    { label: 'Payout Yr 2', amt: annualInstalment },
-    { label: 'Payout Yr 3', amt: annualInstalment },
-    { label: 'Payout Yr 4', amt: annualInstalment },
-    { label: 'Yr 5 Finale', amt: annualInstalment + finalLumpSum + gtbAmount },
-  ]
-  const maxBar = payoutBars[4].amt
+  const payoutBars = data?.payoutSchedule ?? []
+  const maxBar = Math.max(1, ...payoutBars.map((b) => b.amount))
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -738,13 +851,13 @@ function PosDhanSurakshaSimulator() {
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold text-navy-900">Simulate 5-Yr Assured Income</h3>
           <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-[11px] font-semibold text-violet-800">
-            Simple POS Plan
+            Annual Mode Only · UIN 122N132V01
           </span>
         </div>
 
         <div>
           <div className="mb-1.5 flex justify-between text-xs font-medium">
-            <span className="text-slate-600">Annual Limited Premium</span>
+            <span className="text-slate-600">Annual Limited Premium (10-Yr PPT)</span>
             <span className="font-bold text-navy-900">{formatINR(ap)} / year</span>
           </div>
           <input
@@ -766,7 +879,7 @@ function PosDhanSurakshaSimulator() {
         <div>
           <div className="mb-1.5 flex justify-between text-xs font-medium">
             <span className="text-slate-600">Entry Age (Drives Terminal Bonus)</span>
-            <span className="font-bold text-violet-800">{entryAge} yrs → {gtbPct}% GTB</span>
+            <span className="font-bold text-violet-800">{entryAge} yrs → {data?.gtbPct ?? 0}% GTB</span>
           </div>
           <input
             type="range"
@@ -785,8 +898,8 @@ function PosDhanSurakshaSimulator() {
 
         <div>
           <div className="mb-1.5 flex justify-between text-xs font-medium">
-            <span className="text-slate-600">Check GSV Surrender Year</span>
-            <span className="font-bold text-navy-900">Year {surrenderYr} ({gsvPct}% GSV)</span>
+            <span className="text-slate-600">Check GSV / Paid-Up Year</span>
+            <span className="font-bold text-navy-900">Year {surrenderYr} ({data?.gsvPct ?? 0}% GSV)</span>
           </div>
           <input
             type="range"
@@ -805,32 +918,42 @@ function PosDhanSurakshaSimulator() {
 
         <p className="flex items-start gap-2 rounded-lg border border-violet-200 bg-violet-50/70 p-2.5 text-xs text-violet-900">
           <Info className="mt-0.5 size-3.5 shrink-0 text-violet-600" />
-          Even if lapsed before Year 3 and not revived in 2 years, Aviva returns <strong>30%</strong> (1 paid) or <strong>60%</strong> (2 paid) of Regular Premiums received.
+          Paid-Up Benefit (after {data?.premiumsPaidAtSurrender ?? Math.min(surrenderYr, 10)}/{data?.pptYears ?? 10} paid): <strong>{formatINR(data?.paidUpTotalBenefit ?? 0)}</strong>. If lapsed &lt;3 yrs: returns <strong>{formatINR(data?.lapseReturn1Paid ?? 0)}</strong> (1 paid) or <strong>{formatINR(data?.lapseReturn2Paid ?? 0)}</strong> (2 paid).
         </p>
       </div>
 
       <div className="flex flex-col gap-4 lg:col-span-7">
+        <CalcApiStatusBar productCode="AVIVA-DS" loading={loading} error={error} onRetry={retry} />
+
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <AnimatedStatTile
             highlight
             label="Total 5-Year Guaranteed Payout"
-            value={totalGuaranteedPayout}
-            sub={`5× ${formatINR(annualInstalment)} + ${formatINR(finalLumpSum)} lump sum + ${formatINR(gtbAmount)} GTB`}
+            value={data?.totalGuaranteedPayout ?? 0}
+            sub={
+              data
+                ? `5× ${formatINR(data.annualInstalment)} + ${formatINR(data.finalLumpSum)} lump sum + ${formatINR(data.gtbAmount)} GTB`
+                : 'Calculating via Spring Boot API…'
+            }
           />
           <AnimatedStatTile
             label="Annual Regular Instalment (×5)"
-            value={annualInstalment}
+            value={data?.annualInstalment ?? 0}
             sub="1.5× Annual Premium paid each year during 5-yr Payout Period"
           />
           <AnimatedStatTile
-            label={`Guaranteed Terminal Benefit (${gtbPct}%)`}
-            value={gtbAmount}
-            sub={`Plus ${formatINR(finalLumpSum)} (7× AP) lump sum at Payout Year 5`}
+            label={`Guaranteed Terminal Benefit (${data?.gtbPct ?? 0}%)`}
+            value={data?.gtbAmount ?? 0}
+            sub={`Plus ${formatINR(data?.finalLumpSum ?? 0)} (7× AP) lump sum at Payout Year 5`}
           />
           <AnimatedStatTile
-            label={`Year ${surrenderYr} Surrender GSV (${gsvPct}%)`}
-            value={gsvValue}
-            sub={`Death Benefit Floor ≥ 10× AP (${formatINR(deathFloor)})`}
+            label={`Year ${surrenderYr} Surrender GSV (${data?.gsvPct ?? 0}%)`}
+            value={data?.gsvValue ?? 0}
+            sub={
+              data
+                ? `Death Payout ${formatINR(data.deathBenefitTotalPayout)} (≥10× AP & ≥105% TPP ${formatINR(data.deathBenefit105PctFloor)})`
+                : 'Calculating GSV…'
+            }
           />
         </div>
 
@@ -839,18 +962,18 @@ function PosDhanSurakshaSimulator() {
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
               5-Year Payout Schedule (1.5× AP Yearly + 7× AP &amp; GTB Finale)
             </p>
-            <span className="text-xs font-semibold text-violet-700">14.5× AP + {gtbPct}% Bonus</span>
+            <span className="text-xs font-semibold text-violet-700">14.5× AP + {data?.gtbPct ?? 0}% Bonus</span>
           </div>
           <div className="grid h-28 grid-cols-5 items-end gap-3 pt-2">
             {payoutBars.map((b, i) => (
               <div key={b.label} className="flex h-full flex-col items-center justify-end gap-1">
-                <span className="text-[10px] font-semibold tabular-nums text-navy-800">{formatINR(b.amt, true)}</span>
+                <span className="text-[10px] font-semibold tabular-nums text-navy-800">{formatINR(b.amount, true)}</span>
                 <div
                   className={cn(
                     'animate-grow-bar w-full rounded-t-md transition-all duration-300',
                     i === 4 ? 'bg-gradient-to-t from-violet-700 to-fuchsia-400' : 'bg-gradient-to-t from-violet-500 to-purple-300',
                   )}
-                  style={{ height: `${Math.max(18, (b.amt / maxBar) * 100)}%` }}
+                  style={{ height: `${Math.max(18, (b.amount / maxBar) * 100)}%` }}
                 />
                 <span className="text-[10px] text-slate-500">{b.label}</span>
               </div>
@@ -1241,6 +1364,16 @@ export default function PlanDetail() {
                 onChange={(e) => setLead({ ...lead, phone: e.target.value })}
               />
             </FormField>
+            <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-700">
+              <input
+                type="checkbox"
+                required
+                className="mt-0.5 size-4 shrink-0 rounded border-slate-300 accent-navy-800"
+              />
+              <span>
+                <strong className="text-navy-900">Send me the proposal:</strong> I give my consent to receive the personalized policy proposal for {product.name} via email/SMS.
+              </span>
+            </label>
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setQuoteOpen(false)}>
                 Cancel

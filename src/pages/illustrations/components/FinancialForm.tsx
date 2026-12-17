@@ -80,7 +80,7 @@ export function FinancialForm({
             err(showErrors, errors.incomeBand) ??
             (band
               ? `Underwriting assesses the lower end of the range: ${formatINR(band.assessed_income)} a year.`
-              : 'Gross annual income, for example ₹50,000 – ₹75,000')
+              : 'Gross annual income, for example ₹5,00,000 – ₹7,50,000')
           }
         >
           <Select

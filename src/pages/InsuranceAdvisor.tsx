@@ -33,6 +33,7 @@ import {
   type WhoFor,
 } from '@/data/insurance-advisor'
 import { cn, uid } from '@/lib/utils'
+import { generateWithVertexLlm } from '@/api/llmClient'
 import { Button } from '@/components/ui/button'
 import { CoverNovaLogo } from '@/components/Visual3D'
 
@@ -318,13 +319,53 @@ export default function InsuranceAdvisor() {
     )
   }
 
-  const askNovaText = (query: string) => {
+  const askNovaText = async (query: string) => {
     const trimmed = query.trim()
     if (!trimmed || isTyping) return
-    const { reply, detectedUpdates } = answerFreeTextQuery(trimmed, profile)
+    const { reply: fallbackReply, detectedUpdates } = answerFreeTextQuery(trimmed, profile)
     const nextProfile = detectedUpdates ? { ...profile, ...detectedUpdates } : undefined
     const nextStage = stage === 'motive' && detectedUpdates?.category ? 'who-and-age' : undefined
-    sendTurn(trimmed, reply, { nextProfile, nextStage })
+
+    if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current)
+    setHistory((h) => [...h.slice(-8), { stage, profile, turns }])
+    setTurns((prev) => [...prev, { id: uid('u'), sender: 'user', text: trimmed }])
+    if (nextProfile) setProfile(nextProfile)
+    setIsTyping(true)
+
+    const catalogBrief = Object.values(POLICY_CATALOG).map((p) => ({
+      name: p.name,
+      insurer: p.insurer,
+      uin: p.uin,
+      category: p.category,
+      tagline: p.tagline,
+      summary: p.oneLinePlain,
+      ifYouOutlive: p.whatYouGetIfOutlive,
+      familyBenefit: p.whatFamilyGets,
+    }))
+
+    const llm = await generateWithVertexLlm({
+      systemInstruction:
+        'You are Nova, CoverNova’s friendly, jargon-free Indian life insurance guide. Answer the user’s question in 2–3 short, plain-English sentences using the CoverNova product catalog (LIC & Aviva plans). Use **bold** sparingly for plan names or key takeaways. Never request Aadhaar/PAN or invent policy features.',
+      prompt: JSON.stringify({
+        user_question: trimmed,
+        buyer_profile: nextProfile ?? profile,
+        available_plans: catalogBrief,
+      }),
+      maxOutputTokens: 240,
+      temperature: 0.3,
+      timeoutMs: 10000,
+    })
+
+    setIsTyping(false)
+    setTurns((prev) => [
+      ...prev,
+      {
+        id: uid('a'),
+        sender: 'agent',
+        text: llm?.text || fallbackReply,
+      },
+    ])
+    if (nextStage) setStage(nextStage)
   }
 
   const handleFreeTextSubmit = (e: React.FormEvent) => {
@@ -332,7 +373,7 @@ export default function InsuranceAdvisor() {
     const q = freeText.trim()
     if (!q) return
     setFreeText('')
-    askNovaText(q)
+    void askNovaText(q)
   }
 
   const renderStageChoices = () => {

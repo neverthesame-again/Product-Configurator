@@ -1,2 +1,10 @@
 node_modules
 dist
+.secrets/
+.env
+.env.local
+*service-account*.json
+backend/data/runtime/
+__pycache__/
+*.pyc
+calculation-service/target/

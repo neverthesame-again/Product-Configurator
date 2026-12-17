@@ -104,11 +104,11 @@ export const FLAGSHIP_PRODUCTS: Product[] = [
     id: 'pos-aviva-dhan-suraksha',
     name: 'POS-Aviva Dhan Suraksha',
     insurer: 'Aviva Life Insurance Company India Ltd.',
-    uin: 'POS-AVIVA-DS-01',
+    uin: '122N132V01',
     type: 'Savings',
     lob: 'Individual',
     updated: '2026-12-17',
-    status: 'In Review',
+    status: 'Active',
     featured: true,
   },
 ]

@@ -1,16 +1,16 @@
-import { ArrowRight, Calculator, CircleHelp, FileText } from 'lucide-react'
+import * as React from 'react'
+import { ArrowRight, Calculator, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/page'
 import { cn } from '@/lib/utils'
 import type { Quote } from '@/types/illustration'
 import { formatINR, formatINR2, modeLabel, pptLabel } from '../format'
-import { DecisionBadge } from './DecisionBadge'
 
 interface Props {
   quote: Quote
   busy: boolean
   onProceed: () => void
-  onWhy: () => void
+  onWhy?: () => void
   onApplySuggested: (sa: number) => void
   onEdit: () => void
 }
@@ -60,7 +60,8 @@ function CalcStep({
   )
 }
 
-export function QuotationCard({ quote, busy, onProceed, onWhy, onApplySuggested, onEdit }: Props) {
+export function QuotationCard({ quote, busy, onProceed, onApplySuggested, onEdit }: Props) {
+  const [proposalConsent, setProposalConsent] = React.useState(false)
   const p = quote.premium
   const i = quote.inputs
   const fin = quote.underwriting.financial
@@ -68,7 +69,15 @@ export function QuotationCard({ quote, busy, onProceed, onWhy, onApplySuggested,
   const saUnits = i.sum_assured / 1000
   const afterRebate = p ? p.base_premium - p.rebate_amount : 0
   const afterPpt = p ? afterRebate + p.ppt_adjustment : 0
-  const totalOverPpt = p ? (p.single_premium ? p.total_instalment : p.annual_premium_with_gst * i.ppt_years) : 0
+  const gstLabel = (pct: number) => (Number.isInteger(pct) ? `${pct}%` : `${pct}%`)
+  const hasLowerRenewalGst = p?.renewal_gst_pct != null && p.renewal_gst_pct !== p.gst_pct
+  const totalOverPpt = p
+    ? p.single_premium
+      ? p.total_instalment
+      : hasLowerRenewalGst && p.renewal_annual_premium_with_gst
+        ? p.annual_premium_with_gst + p.renewal_annual_premium_with_gst * Math.max(0, i.ppt_years - 1)
+        : p.annual_premium_with_gst * i.ppt_years
+    : 0
 
   let stepNum = 0
   const nextStep = () => String(++stepNum)
@@ -80,12 +89,6 @@ export function QuotationCard({ quote, busy, onProceed, onWhy, onApplySuggested,
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Reference {quote.quote_id}</p>
           <h3 className="text-base font-semibold text-navy-900">{quote.product.name}</h3>
           <p className="text-xs text-slate-500">{quote.product.insurer} · UIN {quote.product.uin}</p>
-        </div>
-        <div className="flex flex-col items-end gap-1.5">
-          <DecisionBadge decision={quote.decision} />
-          <button type="button" onClick={onWhy} className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline">
-            <CircleHelp className="size-3.5" aria-hidden /> Why this decision?
-          </button>
         </div>
       </div>
 
@@ -205,8 +208,12 @@ export function QuotationCard({ quote, busy, onProceed, onWhy, onApplySuggested,
                   />
                   <CalcStep
                     step={nextStep()}
-                    label={`Goods & Services Tax (GST @ ${p.gst_pct.toFixed(0)}%)`}
-                    formula={`${formatINR2(p.instalment_pre_gst)} × ${p.gst_pct.toFixed(0)}%`}
+                    label={`Goods & Services Tax (GST @ ${gstLabel(p.gst_pct)}${hasLowerRenewalGst ? ' Yr 1' : ''})`}
+                    formula={
+                      hasLowerRenewalGst && p.renewal_gst_pct != null && p.renewal_total_instalment != null
+                        ? `${formatINR2(p.instalment_pre_gst)} × ${gstLabel(p.gst_pct)} (Yr 2+ renewal GST @ ${gstLabel(p.renewal_gst_pct)} → ${formatINR2(p.renewal_total_instalment)}/instalment)`
+                        : `${formatINR2(p.instalment_pre_gst)} × ${gstLabel(p.gst_pct)}`
+                    }
                     value={`+ ${formatINR2(p.gst_amount)}`}
                     tone="plus"
                   />
@@ -238,7 +245,7 @@ export function QuotationCard({ quote, busy, onProceed, onWhy, onApplySuggested,
                   </p>
                   <p className="mt-0.5 text-xl font-bold tabular-nums">{formatINR(m.total_instalment)}</p>
                   <p className={cn('text-xs', mode === p.mode ? 'text-slate-300' : 'text-slate-500')}>
-                    incl. {p.gst_pct.toFixed(0)}% GST{m.instalments_per_year > 1 ? ` · ${m.instalments_per_year}×/yr` : ''}
+                    incl. {gstLabel(p.gst_pct)} GST{hasLowerRenewalGst ? ' (Yr 1)' : ''}{m.instalments_per_year > 1 ? ` · ${m.instalments_per_year}×/yr` : ''}
                   </p>
                 </div>
               ))}
@@ -314,12 +321,37 @@ export function QuotationCard({ quote, busy, onProceed, onWhy, onApplySuggested,
         </p>
       )}
 
+      {quote.can_proceed && (
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-navy-200 bg-navy-50/50 p-3.5 text-xs text-slate-700 transition-colors hover:bg-navy-50">
+          <input
+            type="checkbox"
+            checked={proposalConsent}
+            onChange={(e) => setProposalConsent(e.target.checked)}
+            className="mt-0.5 size-4 shrink-0 rounded border-slate-300 accent-navy-800"
+          />
+          <span className="leading-relaxed">
+            <strong className="block text-navy-900">Proceed to Underwriting</strong>
+            I confirm that I have reviewed the indicative premium calculation and consent to submitting my details for underwriting assessment. I understand that the final premium and eligibility are subject to underwriting approval.
+          </span>
+        </label>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
         <p className="max-w-md text-xs text-slate-500">{quote.disclaimer}</p>
         <div className="flex gap-2">
           <Button variant="outline" onClick={onEdit}>Edit details</Button>
-          <Button onClick={onProceed} disabled={!quote.can_proceed || busy} title={quote.can_proceed ? undefined : 'A declined case cannot proceed'}>
-            Proceed <ArrowRight />
+          <Button
+            onClick={onProceed}
+            disabled={!quote.can_proceed || !proposalConsent || busy}
+            title={
+              !quote.can_proceed
+                ? 'A declined case cannot proceed'
+                : !proposalConsent
+                  ? 'Please confirm your consent above to proceed to underwriting'
+                  : undefined
+            }
+          >
+            Proceed to Underwriting <ArrowRight />
           </Button>
         </div>
       </div>
