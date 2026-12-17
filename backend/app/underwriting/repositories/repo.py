@@ -721,6 +721,8 @@ class UnderwritingRepository:
         unresolved_issues: list[str],
         recommended_actions: list[str],
         report_summary: str,
+        requires_human_review: bool = False,
+        status: str = "COMPLETED",
     ) -> UnderwritingRecommendation:
         stmt = select(UnderwritingRecommendation).where(UnderwritingRecommendation.application_id == application_id)
         rec = self.db.scalars(stmt).first()
@@ -739,8 +741,8 @@ class UnderwritingRepository:
         rec.unresolved_issues_json = unresolved_issues
         rec.recommended_actions_json = recommended_actions
         rec.report_summary = report_summary
-        rec.requires_human_review = True
-        rec.status = "AWAITING_HUMAN_REVIEW"
+        rec.requires_human_review = requires_human_review
+        rec.status = status
         rec.updated_at = _utcnow()
         self.db.flush()
         return rec

@@ -9,6 +9,11 @@
  *   with zero human underwriter intervention.
  */
 import { generateWithVertexLlm } from '@/api/llmClient'
+import {
+  buildMLInputFromUnderwritingContext,
+  predictUnderwritingGBDT,
+  type MLDecisionResult,
+} from './gbdtScoringModel'
 import type {
   AgentExecutionRecord,
   AuthSession,
@@ -707,7 +712,7 @@ function buildAutoFilledQuestionnaire(snap: UnderwritingApplicationSnapshot): Qu
 function computeRiskAndRecommendation(
   snap: UnderwritingApplicationSnapshot,
   answers: Record<string, unknown>,
-): { risk: RiskAssessmentData; rec: RecommendationData } {
+): { risk: RiskAssessmentData; rec: RecommendationData; ml: MLDecisionResult } {
   const ind = snap.financial_summary.indicators?.summary
   const answeredIncome = Number(answers.itr_verified_annual_income)
   const verifiedIncome =
@@ -805,6 +810,37 @@ function computeRiskAndRecommendation(
   const tier: RiskAssessmentData['overall_risk_tier'] =
     score <= 30 ? 'LOW' : score <= 60 ? 'MODERATE' : score <= 85 ? 'HIGH' : 'CRITICAL'
 
+  // Run Gradient-Boosted Decision Tree (GBDT) underwriting classification model (uw-gbdt-v1.0.0)
+  const mlInput = buildMLInputFromUnderwritingContext({
+    age: snap.customer.age,
+    gender: snap.customer.gender,
+    requestedSumAssured: snap.requested_sum_assured,
+    verifiedAnnualIncome: verifiedIncome,
+    medicalSummary: snap.medical_summary,
+    questionnaireAnswers: answers,
+    panVerified: Boolean(snap.customer.masked_pan && snap.customer.status !== 'UNVERIFIED'),
+  })
+  const ml = predictUnderwritingGBDT(mlInput)
+
+  const mlStatus: 'PASS' | 'WARN' | 'FAIL' =
+    ml.decision === 'STP_ACC' ? 'PASS' : ml.decision === 'AUTO_DEC' ? 'FAIL' : 'WARN'
+  const mlImpact = ml.decision === 'STP_ACC' ? 0 : ml.decision === 'AUTO_LOAD' ? 10 : ml.decision === 'MAN_REF' ? 18 : 35
+  const mlObserved =
+    `${ml.decision} (${(ml.confidence * 100).toFixed(1)}% conf` +
+    (ml.predicted_extra_mortality_pct > 0 ? `, +${ml.predicted_extra_mortality_pct}% EM` : '') +
+    (ml.predicted_flat_extra_per_mille > 0 ? `, ${ml.predicted_flat_extra_per_mille.toFixed(1)}‰ flat` : '') +
+    ')'
+
+  rules.push({
+    rule_id: 'ML-GBDT-01',
+    dimension: 'ML Decision Classifier',
+    name: `GBDT Underwriting Decision (${ml.model_version})`,
+    status: mlStatus,
+    observed: mlObserved,
+    threshold: 'STP_ACC / AUTO_LOAD within risk appetite',
+    impact_points: mlImpact,
+  })
+
   const risk: RiskAssessmentData = {
     id: uid('risk'),
     rule_version: 'uw-fin-v1.0.0',
@@ -824,6 +860,15 @@ function computeRiskAndRecommendation(
         detail: `${chronic} · ${labsStatusText} · 5Y Hospitalisation: ${hosp}.`,
       },
       {
+        dimension: 'ML Underwriting Classifier (GBDT)',
+        score: ml.ml_score,
+        status: ml.decision === 'STP_ACC' ? 'STRONG' : ml.decision === 'AUTO_DEC' ? 'ALERT' : 'REVIEW',
+        detail:
+          `${ml.decision_label} (${(ml.confidence * 100).toFixed(1)}% confidence` +
+          (ml.predicted_extra_mortality_pct > 0 ? `, +${ml.predicted_extra_mortality_pct}% EM` : '') +
+          ')',
+      },
+      {
         dimension: 'Auto-Filled Data Integrity',
         score: 8,
         status: 'OPTIMAL',
@@ -840,10 +885,13 @@ function computeRiskAndRecommendation(
     inconsistencies,
     missing_evidence: [],
     explanation_narrative:
-      tier === 'LOW'
-        ? `Composite risk score is ${score}/100 (LOW). Verified ITR income (${formatInr(verifiedIncome)}), HLV utilisation (${hlvUtil.toFixed(1)}%), PIR (${pir.toFixed(2)}%), and ABHA clinical panels satisfy straight-through approval rules.`
-        : `Composite risk score is ${score}/100 (${tier}). Automated underwriting evaluated ITR & ABHA risk bounds and computed adjusted counter-offer terms where needed.`,
+      ml.decision === 'AUTO_DEC'
+        ? `Composite risk score is ${score}/100 (${tier}) · GBDT Classifier: ${ml.decision} (${(ml.confidence * 100).toFixed(1)}% confidence). ${ml.rationale}`
+        : tier === 'LOW' && ml.decision === 'STP_ACC'
+          ? `Composite risk score is ${score}/100 (LOW) · GBDT Classifier: ${ml.decision} (ML score ${ml.ml_score}/100). Verified ITR income (${formatInr(verifiedIncome)}), HLV utilisation (${hlvUtil.toFixed(1)}%), PIR (${pir.toFixed(2)}%), and ABHA clinical panels satisfy straight-through approval rules.`
+          : `Composite risk score is ${score}/100 (${tier}) · GBDT Classifier: ${ml.decision} (ML score ${ml.ml_score}/100). Automated underwriting evaluated ITR, ABHA & GBDT risk bounds and computed adjusted counter-offer terms where needed.`,
     evidence_references: [
+      `ml_model:${ml.model_version}/${ml.decision}(${ml.confidence.toFixed(2)})`,
       'ITD e-Verify 3-Year ITR Bundle (AY 2023-24 to AY 2025-26)',
       'ABDM FHIR Diagnostic & Vitals Summary',
       'Auto-Filled Underwriting Questionnaire (uw-q-v2.0.0)',
@@ -851,10 +899,12 @@ function computeRiskAndRecommendation(
     updated_at: nowIso(),
   }
 
-  // Determine whether a Counter Offer is required (otherwise Approved by default on standard requested terms)
-  const needsCoverReduction = hlvUtil > 100 || pir > 20
-  const medicalLoadingPct = severeMed || hosp === 'Yes' ? 25 : moderateMed || medsText === 'Maintenance Prescription Active' ? 15 : 0
-  const needsCounterOffer = needsCoverReduction || medicalLoadingPct > 0
+  // Combine deterministic rules + GBDT ML classification into straight-through outcome
+  const isDeclined = tier === 'CRITICAL' || ml.decision === 'AUTO_DEC'
+  const needsCoverReduction = hlvUtil > 100 || pir > 20 || ml.decision === 'MAN_REF'
+  const baseMedLoading = severeMed || hosp === 'Yes' ? 25 : moderateMed || medsText === 'Maintenance Prescription Active' ? 15 : 0
+  const medicalLoadingPct = Math.max(baseMedLoading, ml.predicted_extra_mortality_pct)
+  const needsCounterOffer = !isDeclined && (needsCoverReduction || medicalLoadingPct > 0 || ml.decision === 'AUTO_LOAD')
 
   let offeredSumAssured = snap.requested_sum_assured
   if (hlvUtil > 100) {
@@ -880,8 +930,12 @@ function computeRiskAndRecommendation(
     counterOfferConditions.push(`Cover sized to keep annual premium within 15% of verified ITR income.`)
   }
   if (medicalLoadingPct > 0) {
-    counterOfferReasons.push(`ABHA clinical indicators triggered an automated +${medicalLoadingPct}% mortality risk loading.`)
+    counterOfferReasons.push(`GBDT classifier & ABHA clinical indicators triggered an automated +${medicalLoadingPct}% mortality risk loading.`)
     counterOfferConditions.push(`Standard policy terms with +${medicalLoadingPct}% medical risk loading applied.`)
+  }
+  if (ml.decision === 'MAN_REF' && counterOfferReasons.length === 0) {
+    counterOfferReasons.push(ml.risk_drivers[0]?.detail || 'GBDT classifier flagged elevated risk requiring adjusted automated terms.')
+    counterOfferConditions.push('Automated risk-adjusted counter-offer terms applied without manual queue delay.')
   }
 
   const counterOffer: CounterOfferDetails | null = needsCounterOffer
@@ -897,41 +951,65 @@ function computeRiskAndRecommendation(
       }
     : null
 
+  const decisionStatus: RecommendationData['decision_status'] = isDeclined
+    ? 'DECLINED'
+    : needsCounterOffer
+      ? 'APPROVED_WITH_COUNTER_OFFER'
+      : 'APPROVED'
+
+  const category: RecommendationData['category'] = isDeclined
+    ? 'OUTSIDE_CONFIGURED_UNDERWRITING_CRITERIA'
+    : ml.decision === 'MAN_REF'
+      ? 'REFER_TO_HUMAN_UNDERWRITER'
+      : 'ELIGIBLE_FOR_FURTHER_UNDERWRITING_CONSIDERATION'
+
+  const baseConfidence = tier === 'LOW' ? 0.94 : 0.88
+  const blendedConfidence = Number((0.5 * baseConfidence + 0.5 * ml.confidence).toFixed(3))
+
   const rec: RecommendationData = {
     id: uid('rec'),
-    category: 'ELIGIBLE_FOR_FURTHER_UNDERWRITING_CONSIDERATION',
-    decision_status: needsCounterOffer ? 'APPROVED_WITH_COUNTER_OFFER' : 'APPROVED',
-    approved_sum_assured: needsCounterOffer ? offeredSumAssured : snap.requested_sum_assured,
-    approved_annual_premium: needsCounterOffer ? revisedAnnualPremium : snap.annual_premium,
+    category,
+    ml_decision: ml.decision,
+    decision_status: decisionStatus,
+    approved_sum_assured: isDeclined ? 0 : needsCounterOffer ? offeredSumAssured : snap.requested_sum_assured,
+    approved_annual_premium: isDeclined ? 0 : needsCounterOffer ? revisedAnnualPremium : snap.annual_premium,
     counter_offer: counterOffer,
-    confidence_score: tier === 'LOW' ? 0.96 : 0.9,
+    confidence_score: blendedConfidence,
     uncertainty_notes: [
-      'Automated straight-through underwriting decision issued using verified ITR and ABHA records with zero manual intervention.',
+      'Automated straight-through decision generated by the GBDT Underwriting Classifier (uw-gbdt-v1.0.0) and deterministic ITR/ABHA rules.',
     ],
     supporting_evidence: [
+      { source: 'UnderwritingMLClassifier (GBDT)', detail: `GBDT Underwriting Decision (${ml.model_version}): ${mlObserved} · ML Score ${ml.ml_score}/100.` },
       { source: 'Income Tax Department (ITR)', detail: `3-year verified income trajectory ending at ${formatInr(verifiedIncome)} (${ind?.income_cagr_pct ?? 6.74}% CAGR).` },
       { source: 'ABHA / ABDM Exchange', detail: `${chronic} · ${labsStatusText} · 5Y Hospitalisation: ${hosp}.` },
       { source: 'Rule Engine (uw-fin-v1.0.0)', detail: `${rules.filter((r) => r.status === 'PASS').length}/${rules.length} automated underwriting checks passed.` },
     ],
     unresolved_issues: [],
-    recommended_actions: needsCounterOffer
+    recommended_actions: isDeclined
       ? [
-          `Accept the automated Counter Offer (${formatInr(offeredSumAssured)} cover at ${formatInr(revisedAnnualPremium)}/yr) for immediate policy issuance.`,
-          'All ITR & ABHA verification artifacts have been archived automatically.',
+          'Automated decline issued by GBDT Underwriting Classifier and deterministic threshold checks (HLV / PIR / Risk Appetite).',
+          'Adjust Sum Assured within allowable HLV limits or resolve disclosed risk factors to re-evaluate automatically.',
         ]
-      : [
-          `Policy approved for immediate issuance on standard terms (${formatInr(snap.requested_sum_assured)} Sum Assured at ${formatInr(snap.annual_premium)}/yr).`,
-          'Proceed directly to policy bond generation — no human underwriter review required.',
-        ],
-    report_summary: needsCounterOffer
-      ? `Approved with Counter Offer for ${snap.customer.full_name} on ${snap.product_name}: automated underwriting approved ${formatInr(offeredSumAssured)} Sum Assured at ${formatInr(revisedAnnualPremium)}/yr (${counterOfferReasons.join(' ')})`
-      : `Approved for ${snap.customer.full_name} on ${snap.product_name}: verified ITR income (${formatInr(verifiedIncome)}) and ABHA clinical records clear all automated rules for full ${formatInr(snap.requested_sum_assured)} cover on standard terms.`,
+      : needsCounterOffer
+        ? [
+            `Accept the automated Counter Offer (${formatInr(offeredSumAssured)} cover at ${formatInr(revisedAnnualPremium)}/yr) for immediate policy issuance.`,
+            'All ITR, ABHA & GBDT scoring artifacts have been archived automatically.',
+          ]
+        : [
+            `Policy approved for immediate issuance on standard terms (${formatInr(snap.requested_sum_assured)} Sum Assured at ${formatInr(snap.annual_premium)}/yr).`,
+            'Proceed directly to policy bond generation — no human underwriter review required.',
+          ],
+    report_summary: isDeclined
+      ? `Automated Decline for ${snap.customer.full_name} on ${snap.product_name}: GBDT Classifier (${mlObserved}) and risk rules placed this proposal outside configured underwriting criteria. ${ml.risk_drivers[0]?.detail ?? ''}`
+      : needsCounterOffer
+        ? `Approved with Counter Offer for ${snap.customer.full_name} on ${snap.product_name}: GBDT Classifier (${mlObserved}) & automated underwriting approved ${formatInr(offeredSumAssured)} Sum Assured at ${formatInr(revisedAnnualPremium)}/yr (${counterOfferReasons.join(' ')})`
+        : `Approved for ${snap.customer.full_name} on ${snap.product_name}: GBDT Classifier (${mlObserved}, ML Score ${ml.ml_score}/100), verified ITR income (${formatInr(verifiedIncome)}), and ABHA clinical records clear all automated rules for full ${formatInr(snap.requested_sum_assured)} cover on standard terms.`,
     requires_human_review: false,
-    status: needsCounterOffer ? 'APPROVED_WITH_COUNTER_OFFER' : 'APPROVED',
+    status: decisionStatus,
     updated_at: nowIso(),
   }
 
-  return { risk, rec }
+  return { risk, rec, ml }
 }
 
 async function runAbhaStage(rt: AppRuntime, token: number, faultMode: FaultMode): Promise<boolean> {
@@ -1341,22 +1419,41 @@ async function runPostQuestionnaireAgents(rt: AppRuntime, token: number, answers
 
   if (!(await waitStep(rt, token, 550))) return
 
-  const { risk, rec } = computeRiskAndRecommendation(snap, answers)
+  const { risk, rec, ml } = computeRiskAndRecommendation(snap, answers)
 
   emit(rt, {
     event_type: 'AGENT_PROGRESS',
     agent_name: 'RiskAssessmentAgent',
     execution_id: riskExec.execution_id,
-    task: 'Vertex AI Narrative Synthesis',
-    description: 'Generating plain-English risk & underwriting rationale via Vertex AI (gemini-3-flash-preview).',
+    task: 'Running Gradient-Boosted Underwriting Classifier',
+    description: 'Scoring 39 actuarial & clinical features via GBDT underwriting classifier (uw-gbdt-v1.0.0).',
+    status: 'IN_PROGRESS',
+    progress_percentage: 60,
+    message: ml.rationale,
+    data: {
+      ml_decision: ml.decision,
+      ml_confidence: ml.confidence,
+      ml_score: ml.ml_score,
+      class_probabilities: ml.class_probabilities,
+      predicted_extra_mortality_pct: ml.predicted_extra_mortality_pct,
+      predicted_flat_extra_per_mille: ml.predicted_flat_extra_per_mille,
+    },
+  })
+
+  emit(rt, {
+    event_type: 'AGENT_PROGRESS',
+    agent_name: 'RiskAssessmentAgent',
+    execution_id: riskExec.execution_id,
+    task: 'Synthesizing Explainable Risk Narrative',
+    description: 'Generating plain-English risk & underwriting rationale from deterministic rules and GBDT score.',
     status: 'IN_PROGRESS',
     progress_percentage: 75,
-    message: 'Synthesizing evidence-backed risk & decision narrative with Vertex AI (gemini-3-flash-preview)…',
+    message: `Deterministic tier: ${risk.overall_risk_tier} (${risk.risk_score}/100) · GBDT: ${ml.decision} (ML score ${ml.ml_score}/100); drafting evidence-backed narrative…`,
   })
 
   const llmSummary = await generateWithVertexLlm({
     systemInstruction:
-      'You are an insurance underwriting explanation agent. Given deterministic rule evaluations, verified ITR indicators, ABHA clinical findings, and the already-computed approval/counter-offer outcome, return STRICT JSON with two keys: "risk_narrative" (2 concise sentences summarizing risk score and key rules) and "decision_summary" (2 concise sentences explaining the approved terms or counter-offer). Never alter numbers or overturn the automated decision.',
+      'You are an insurance underwriting explanation agent. Given deterministic rule evaluations, the GBDT underwriting ML classifier score and decision, verified ITR indicators, ABHA clinical findings, and the already-computed approval/counter-offer/decline outcome, return STRICT JSON with two keys: "risk_narrative" (2 concise sentences summarizing risk score, GBDT score, and key rules) and "decision_summary" (2 concise sentences explaining the approved terms, counter-offer, or decline). Never alter numbers, overturn the automated decision, or mention AI model names.',
     prompt: JSON.stringify({
       product: snap.product_name,
       applicant_age: snap.customer.age,
@@ -1364,6 +1461,15 @@ async function runPostQuestionnaireAgents(rt: AppRuntime, token: number, answers
       annual_premium_inr: snap.annual_premium,
       risk_tier: risk.overall_risk_tier,
       risk_score: risk.risk_score,
+      ml_prediction: {
+        decision: ml.decision,
+        decision_label: ml.decision_label,
+        ml_score: ml.ml_score,
+        confidence: ml.confidence,
+        class_probabilities: ml.class_probabilities,
+        predicted_extra_mortality_pct: ml.predicted_extra_mortality_pct,
+        top_drivers: ml.risk_drivers.slice(0, 3),
+      },
       rule_evaluations: risk.rule_evaluations.map((r) => ({
         name: r.name,
         status: r.status,
@@ -1390,7 +1496,7 @@ async function runPostQuestionnaireAgents(rt: AppRuntime, token: number, answers
         rec.report_summary = parsed.decision_summary.trim()
       }
       rec.uncertainty_notes = [
-        `Narrative synthesized live via Google Cloud Vertex AI (${llmSummary.model}); all financial limits, approval & counter-offer figures computed deterministically.`,
+        'Automated straight-through decision generated by the GBDT Underwriting Classifier (uw-gbdt-v1.0.0) and deterministic financial/clinical rules.',
       ]
     } catch {
       // keep deterministic narrative if JSON parse fails
@@ -1447,14 +1553,22 @@ async function runPostQuestionnaireAgents(rt: AppRuntime, token: number, answers
     event_type: 'WORKFLOW_COMPLETED',
     agent_name: 'RecommendationAgent',
     execution_id: recExec.execution_id,
-    task: rec.counter_offer?.required ? 'Approved with Counter Offer' : 'Underwriting Approved',
+    task:
+      rec.decision_status === 'DECLINED'
+        ? 'Underwriting Declined'
+        : rec.counter_offer?.required
+          ? 'Approved with Counter Offer'
+          : 'Underwriting Approved',
     description: 'Automated underwriting decision finalized with zero human intervention.',
     status: 'COMPLETED',
     progress_percentage: 100,
-    message: rec.counter_offer?.required
-      ? `Approved with Counter Offer: ${formatInr(rec.counter_offer.offered_sum_assured)} cover at ${formatInr(rec.counter_offer.revised_annual_premium)}/yr.`
-      : `Underwriting Approved for full ${formatInr(snap.requested_sum_assured)} Sum Assured on standard terms.`,
-    data: { step_key: 'underwriting_outcome' },
+    message:
+      rec.decision_status === 'DECLINED'
+        ? `Automated Decline (${ml.decision}): proposal exceeds configured underwriting criteria.`
+        : rec.counter_offer?.required
+          ? `Approved with Counter Offer (${ml.decision}): ${formatInr(rec.counter_offer.offered_sum_assured)} cover at ${formatInr(rec.counter_offer.revised_annual_premium)}/yr.`
+          : `Underwriting Approved (${ml.decision}, ML score ${ml.ml_score}/100) for full ${formatInr(snap.requested_sum_assured)} Sum Assured on standard terms.`,
+    data: { step_key: 'underwriting_outcome', ml_decision: ml.decision, ml_score: ml.ml_score },
   })
 }
 

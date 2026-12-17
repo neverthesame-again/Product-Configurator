@@ -6,11 +6,13 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ..agents.orchestrator import orchestrator_agent
 from ..core.config import environment_mode
 from ..events.broker import event_broker
+from ..ml import MLDecisionResult, UnderwritingApplicantInput, get_underwriting_predictor
 from ..models.database import get_db
 from ..orchestration.graph import _medical_agent, _run_itr_pipeline
 from ..schemas.contracts import (
@@ -344,12 +346,15 @@ async def get_recommendation(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     svc = UnderwritingService(db)
-    svc._get_app_and_check_access(application_id, principal)
+    app, _ = svc._get_app_and_check_access(application_id, principal)
     rec = svc.repo.get_recommendation(application_id)
+    ra = svc.repo.get_risk_assessment(application_id)
+    fin_rows = [svc.repo.decode_financial_record(r) for r in svc.repo.list_financial_records(application_id)]
+    indicators = fin_rows[0]["indicators"] if fin_rows and fin_rows[0].get("indicators") else None
     reviews = svc.repo.list_human_reviews(application_id)
     return {
         "application_id": application_id,
-        "recommendation": svc._serialize_recommendation(rec) if rec else None,
+        "recommendation": svc._serialize_recommendation(rec, app=app, ra=ra, indicators=indicators) if rec else None,
         "human_reviews": [svc._serialize_human_review(h) for h in reviews],
     }
 
@@ -388,3 +393,34 @@ async def stream_underwriting_events(
             "X-Accel-Buffering": "no",
         },
     )
+
+
+# ---------- ML Classification Model (Gradient-Boosted Decision Trees) ----------
+class BatchPredictRequest(BaseModel):
+    applications: list[UnderwritingApplicantInput] = Field(..., min_length=1, max_length=200)
+
+
+@router.get("/underwriting/ml/model-info")
+async def get_ml_model_info() -> dict[str, Any]:
+    """Return GBDT underwriting classifier metadata, holdout metrics, confusion matrix & feature importances."""
+    return get_underwriting_predictor().get_model_info()
+
+
+@router.post("/underwriting/ml/predict", response_model=MLDecisionResult)
+async def predict_underwriting_decision(payload: UnderwritingApplicantInput) -> MLDecisionResult:
+    """Classify a customer's underwriting decision (STP_ACC, AUTO_LOAD, MAN_REF, AUTO_DEC) via trained GBDT."""
+    return get_underwriting_predictor().predict(payload)
+
+
+@router.post("/underwriting/ml/predict/batch")
+async def predict_underwriting_batch(req: BatchPredictRequest) -> dict[str, Any]:
+    """Batch-classify multiple customer underwriting proposals."""
+    results = get_underwriting_predictor().predict_batch(req.applications)
+    counts: dict[str, int] = {}
+    for res in results:
+        counts[res.decision] = counts.get(res.decision, 0) + 1
+    return {
+        "count": len(results),
+        "decision_summary": counts,
+        "predictions": [r.model_dump() for r in results],
+    }
