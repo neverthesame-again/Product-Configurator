@@ -6,9 +6,12 @@ Standalone **Java 21 + Spring Boot 3.4** microservice designed to run on a dedic
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/bancs-calc/api/v1/health` | Service health, context path & supported product codes |
-| `POST` | `/bancs-calc/api/v1/benefits/calculate` | Generic benefit & payout calculation routed by `productCode` (`LIC-JA`, `LIC-BJ`, `AVIVA-LSP`, `AVIVA-DS` or IRDAI UIN) |
-| `POST` | `/bancs-calc/api/v1/premium/calculate` | Generic premium, statutory GST (`18%` Term/Health; `4.5%` Yr 1 / `2.25%` Yr 2+ Savings), PPT, modal loading & HLV/PIR routed by `product_code` |
+| `GET` | `/bancs-calc/api/v1/health` | Service health, context path & dynamically loaded product codes from static JSON |
+| `GET` | `/bancs-calc/api/v1/products/{productCode}/rules` | Generic `PRODUCT_RULE`, `RATE_TABLE`, and `REBATE_TABLE` lookup for any `productCode` or IRDAI UIN |
+| `POST` | `/bancs-calc/api/v1/quotes/calculate` | Generic product-code-driven quote, eligibility, rebates, death/maturity benefits & `QUOTE_AUDIT` (no product-specific endpoints) |
+| `GET` | `/bancs-calc/api/v1/quotes/audit/{quoteId}` | Retrieve persisted `QUOTE_AUDIT` snapshot and calculation trace |
+| `POST` | `/bancs-calc/api/v1/benefits/calculate` | Generic benefit & payout calculation routed by `productCode` (`LIC-JA`, `LIC-BJ`, `AVIVA-LSP`, `AVIVA-DS`, `LIC-894` or IRDAI UIN) |
+| `POST` | `/bancs-calc/api/v1/premium/calculate` | Generic premium, statutory GST, PPT, modal loading & HLV/PIR routed by `product_code` from static JSON |
 
 Interactive OpenAPI/Swagger UI: `/bancs-calc/swagger-ui.html`
 

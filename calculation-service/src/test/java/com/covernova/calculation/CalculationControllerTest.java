@@ -24,7 +24,7 @@ class CalculationControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"))
                 .andExpect(jsonPath("$.contextPath").value("/bancs-calc"))
-                .andExpect(jsonPath("$.supportedProductCodes[0]").value("LIC-JA"));
+                .andExpect(jsonPath("$.supportedProductCodes", org.hamcrest.Matchers.hasItems("LIC-JA", "LIC-BJ", "AVIVA-LSP", "AVIVA-DS", "LIC-894")));
     }
 
     @Test

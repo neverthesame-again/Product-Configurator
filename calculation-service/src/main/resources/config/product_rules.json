@@ -1,0 +1,183 @@
+{
+  "schemaVersion": "1.0",
+  "disclaimer": "Indicative configuration for design, development and testing. Not an approved insurer rating basis.",
+  "products": {
+    "LIC-894": {
+      "productCode": "LIC-894",
+      "planNumber": "894",
+      "productName": "LIC Jeevan Raksha",
+      "uin": "512N368V01",
+      "category": "PURE_TERM",
+      "ratingBasisStatus": "INDICATIVE_PROTOTYPE",
+      "effectiveFrom": "2026-12-17",
+      "effectiveTo": "2099-12-31",
+      "ageMin": 18,
+      "ageMax": 45,
+      "maturityMin": 33,
+      "maturityMax": 60,
+      "saMin": 500000,
+      "saMax": 2400000,
+      "saStepLower": 50000,
+      "saStepUpper": 100000,
+      "saStepPivot": 700000,
+      "termMin": 15,
+      "minimumInstalmentPremium": 2000,
+      "gstPct": 18.0,
+      "renewalGstPct": 18.0,
+      "maturityBenefitZero": true,
+      "pptTypes": ["REGULAR", "LIMITED_10", "LIMITED_15", "SINGLE"],
+      "allowedModesByPpt": {
+        "REGULAR": ["ANNUAL", "YEARLY", "HALF_YEARLY"],
+        "LIMITED_10": ["ANNUAL", "YEARLY", "HALF_YEARLY"],
+        "LIMITED_15": ["ANNUAL", "YEARLY", "HALF_YEARLY"],
+        "SINGLE": ["SINGLE"]
+      },
+      "defaultModalLoadingPct": {
+        "ANNUAL": 0.0,
+        "YEARLY": 0.0,
+        "HALF_YEARLY": 0.0,
+        "SINGLE": 0.0
+      }
+    },
+    "LIC-BJ": {
+      "productCode": "LIC-BJ",
+      "planNumber": "860",
+      "productName": "LIC's Bima Jyoti",
+      "uin": "512N339V01",
+      "category": "TRADITIONAL_SAVINGS",
+      "ratingBasisStatus": "ILLUSTRATIVE_DEMO",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2099-12-31",
+      "ageMin": 0,
+      "ageMax": 60,
+      "maturityMin": 18,
+      "maturityMax": 75,
+      "saMin": 100000,
+      "saMax": 50000000,
+      "saStepLower": 25000,
+      "saStepUpper": 25000,
+      "saStepPivot": 100000,
+      "termMin": 15,
+      "minimumInstalmentPremium": 0,
+      "gstPct": 4.5,
+      "renewalGstPct": 2.25,
+      "maturityBenefitZero": false,
+      "forcedPpt": "LIMITED_TERM_MINUS_5",
+      "pptTypes": ["LIMITED_TERM_MINUS_5"],
+      "allowedModesByPpt": {
+        "LIMITED_TERM_MINUS_5": ["ANNUAL", "YEARLY", "HALF_YEARLY", "QUARTERLY", "MONTHLY"]
+      },
+      "defaultModalLoadingPct": {
+        "ANNUAL": 0.0,
+        "YEARLY": 0.0,
+        "HALF_YEARLY": 2.0,
+        "QUARTERLY": 3.0,
+        "MONTHLY": 4.0
+      }
+    },
+    "AVIVA-LSP": {
+      "productCode": "AVIVA-LSP",
+      "planNumber": "LSP",
+      "productName": "Aviva Life Shield Premium",
+      "uin": "122N136V01",
+      "category": "PURE_TERM",
+      "ratingBasisStatus": "ILLUSTRATIVE_DEMO",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2099-12-31",
+      "ageMin": 18,
+      "ageMax": 65,
+      "maturityMin": 28,
+      "maturityMax": 85,
+      "saMin": 2500000,
+      "saMax": 100000000,
+      "saStepLower": 100000,
+      "saStepUpper": 100000,
+      "saStepPivot": 2500000,
+      "termMin": 10,
+      "minimumInstalmentPremium": 0,
+      "gstPct": 18.0,
+      "renewalGstPct": 18.0,
+      "maturityBenefitZero": true,
+      "pptTypes": ["REGULAR", "LIMITED_10", "LIMITED_15", "SINGLE"],
+      "allowedModesByPpt": {
+        "REGULAR": ["ANNUAL", "YEARLY", "HALF_YEARLY", "MONTHLY"],
+        "LIMITED_10": ["ANNUAL", "YEARLY", "HALF_YEARLY", "MONTHLY"],
+        "LIMITED_15": ["ANNUAL", "YEARLY", "HALF_YEARLY", "MONTHLY"],
+        "SINGLE": ["SINGLE", "YEARLY"]
+      },
+      "defaultModalLoadingPct": {
+        "ANNUAL": 0.0,
+        "YEARLY": 0.0,
+        "HALF_YEARLY": 2.0,
+        "MONTHLY": 4.0,
+        "SINGLE": 0.0
+      }
+    },
+    "AVIVA-DS": {
+      "productCode": "AVIVA-DS",
+      "planNumber": "DS",
+      "productName": "POS-Aviva Dhan Suraksha",
+      "uin": "122N132V01",
+      "category": "TRADITIONAL_SAVINGS",
+      "ratingBasisStatus": "ILLUSTRATIVE_DEMO",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2099-12-31",
+      "ageMin": 18,
+      "ageMax": 55,
+      "maturityMin": 29,
+      "maturityMax": 66,
+      "saMin": 100000,
+      "saMax": 2500000,
+      "saStepLower": 10000,
+      "saStepUpper": 10000,
+      "saStepPivot": 100000,
+      "termMin": 11,
+      "minimumInstalmentPremium": 0,
+      "gstPct": 4.5,
+      "renewalGstPct": 2.25,
+      "maturityBenefitZero": false,
+      "forcedPpt": "LIMITED_10",
+      "pptTypes": ["LIMITED_10"],
+      "allowedModesByPpt": {
+        "LIMITED_10": ["ANNUAL", "YEARLY"]
+      },
+      "defaultModalLoadingPct": {
+        "ANNUAL": 0.0,
+        "YEARLY": 0.0
+      }
+    },
+    "LIC-JA": {
+      "productCode": "LIC-JA",
+      "planNumber": "904",
+      "productName": "LIC's Jeevan Arogya",
+      "uin": "512N266V03",
+      "category": "HEALTH",
+      "ratingBasisStatus": "ILLUSTRATIVE_DEMO",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2099-12-31",
+      "ageMin": 18,
+      "ageMax": 65,
+      "maturityMin": 28,
+      "maturityMax": 80,
+      "saMin": 100000,
+      "saMax": 10000000,
+      "saStepLower": 50000,
+      "saStepUpper": 50000,
+      "saStepPivot": 100000,
+      "termMin": 10,
+      "minimumInstalmentPremium": 0,
+      "gstPct": 18.0,
+      "renewalGstPct": 18.0,
+      "maturityBenefitZero": true,
+      "pptTypes": ["REGULAR"],
+      "allowedModesByPpt": {
+        "REGULAR": ["ANNUAL", "YEARLY", "HALF_YEARLY"]
+      },
+      "defaultModalLoadingPct": {
+        "ANNUAL": 0.0,
+        "YEARLY": 0.0,
+        "HALF_YEARLY": 2.0
+      }
+    }
+  }
+}

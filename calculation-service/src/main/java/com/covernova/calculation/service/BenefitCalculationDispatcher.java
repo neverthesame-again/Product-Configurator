@@ -25,6 +25,7 @@ public class BenefitCalculationDispatcher {
     private final BimaJyotiCalculationService bimaJyotiService;
     private final AvivaLifeShieldCalculationService avivaLifeShieldService;
     private final DhanSurakshaCalculationService dhanSurakshaService;
+    private final JeevanRakshaCalculationService jeevanRakshaService;
     private final ObjectMapper objectMapper;
     private final Validator validator;
 
@@ -33,6 +34,7 @@ public class BenefitCalculationDispatcher {
             BimaJyotiCalculationService bimaJyotiService,
             AvivaLifeShieldCalculationService avivaLifeShieldService,
             DhanSurakshaCalculationService dhanSurakshaService,
+            JeevanRakshaCalculationService jeevanRakshaService,
             ObjectMapper objectMapper,
             Validator validator
     ) {
@@ -40,6 +42,7 @@ public class BenefitCalculationDispatcher {
         this.bimaJyotiService = bimaJyotiService;
         this.avivaLifeShieldService = avivaLifeShieldService;
         this.dhanSurakshaService = dhanSurakshaService;
+        this.jeevanRakshaService = jeevanRakshaService;
         this.objectMapper = objectMapper;
         this.validator = validator;
     }
@@ -69,9 +72,20 @@ public class BenefitCalculationDispatcher {
                 var result = dhanSurakshaService.calculate(dto);
                 yield new GenericBenefitDtos.Response("AVIVA-DS", DhanSurakshaCalculationService.UIN, ENGINE_NAME, now, result);
             }
+            case "LIC-894", "512N368V01" -> {
+                var dto = convertAndValidate(request.parameters(), JeevanRakshaDtos.BenefitRequest.class);
+                var result = jeevanRakshaService.calculateBenefit(dto);
+                yield new GenericBenefitDtos.Response(
+                        JeevanRakshaCalculationService.PRODUCT_CODE,
+                        JeevanRakshaCalculationService.UIN,
+                        ENGINE_NAME,
+                        now,
+                        result
+                );
+            }
             default -> throw new IllegalArgumentException(
                     "Unsupported productCode '" + request.productCode()
-                            + "'. Supported codes: LIC-JA, LIC-BJ, AVIVA-LSP, AVIVA-DS."
+                            + "'. Supported codes: LIC-JA, LIC-BJ, AVIVA-LSP, AVIVA-DS, LIC-894."
             );
         };
     }
