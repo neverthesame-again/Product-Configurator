@@ -221,7 +221,8 @@ export interface RecommendationData {
     | 'ADDITIONAL_INFORMATION_REQUIRED'
     | 'REFER_TO_HUMAN_UNDERWRITER'
     | 'OUTSIDE_CONFIGURED_UNDERWRITING_CRITERIA'
-  decision_status?: 'APPROVED' | 'APPROVED_WITH_COUNTER_OFFER'
+  ml_decision?: 'STP_ACC' | 'AUTO_LOAD' | 'MAN_REF' | 'AUTO_DEC' | null
+  decision_status?: 'APPROVED' | 'APPROVED_WITH_COUNTER_OFFER' | 'DECLINED'
   approved_sum_assured?: number
   approved_annual_premium?: number
   counter_offer?: CounterOfferDetails | null

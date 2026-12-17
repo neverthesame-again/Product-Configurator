@@ -1,0 +1,228 @@
+{
+  "model_version": "uw-gbdt-v1.0.0",
+  "selected_model": "GradientBoostingClassifier",
+  "trained_at_utc": "2026-12-17T11:56:36.189652+00:00",
+  "dataset_path": "C:\\Users\\amartya.dutta\\Documents\\Underwriting_Training_10000.jsonl",
+  "total_samples": 10000,
+  "train_samples": 8000,
+  "test_samples": 2000,
+  "classes": [
+    "STP_ACC",
+    "AUTO_LOAD",
+    "MAN_REF",
+    "AUTO_DEC"
+  ],
+  "class_distribution": {
+    "STP_ACC": 2822,
+    "AUTO_LOAD": 4151,
+    "MAN_REF": 1568,
+    "AUTO_DEC": 1459
+  },
+  "feature_count": 39,
+  "feature_names": [
+    "age",
+    "gender_male",
+    "annual_income_inr",
+    "pan_verified",
+    "cibil_score",
+    "cibil_below_550",
+    "iib_undeclared_cover_inr",
+    "has_iib_undeclared",
+    "iib_multiplicity_ratio",
+    "term_sum_assured_inr",
+    "hlv_multiplier",
+    "max_allowable_hlv_inr",
+    "hlv_ratio",
+    "total_cover_hlv_ratio",
+    "sa_to_income_ratio",
+    "riders_count",
+    "has_rider_adb",
+    "has_rider_ci",
+    "has_rider_tpd",
+    "occupation_code_idx",
+    "occupation_class",
+    "is_hazardous",
+    "tobacco_severity",
+    "alcohol_units_per_week",
+    "illicit_substance_history",
+    "height_cm",
+    "weight_kg",
+    "bmi",
+    "bmi_underweight_flag",
+    "bmi_obese_flag",
+    "systolic_bp",
+    "diastolic_bp",
+    "pulse_pressure",
+    "mean_arterial_pressure",
+    "hba1c_percentage",
+    "total_cholesterol_mg_dl",
+    "serum_creatinine_mg_dl",
+    "known_critical_pathology",
+    "early_death_first_degree"
+  ],
+  "benchmarks": {
+    "HistGradientBoostingClassifier": {
+      "cv_f1_macro_mean": 0.98935,
+      "cv_f1_macro_std": 0.0029,
+      "test_accuracy": 0.9905,
+      "test_f1_macro": 0.98845,
+      "test_f1_weighted": 0.9905,
+      "test_roc_auc_ovr_macro": 0.99959
+    },
+    "GradientBoostingClassifier": {
+      "cv_f1_macro_mean": 0.98972,
+      "cv_f1_macro_std": 0.00189,
+      "test_accuracy": 0.994,
+      "test_f1_macro": 0.99224,
+      "test_f1_weighted": 0.99399,
+      "test_roc_auc_ovr_macro": 0.99965
+    },
+    "RandomForestClassifier": {
+      "cv_f1_macro_mean": 0.9726,
+      "cv_f1_macro_std": 0.00544,
+      "test_accuracy": 0.981,
+      "test_f1_macro": 0.97654,
+      "test_f1_weighted": 0.98094,
+      "test_roc_auc_ovr_macro": 0.99934
+    }
+  },
+  "holdout_metrics": {
+    "accuracy": 0.994,
+    "f1_macro": 0.99224,
+    "f1_weighted": 0.99399,
+    "roc_auc_ovr_macro": 0.99965,
+    "per_class": {
+      "STP_ACC": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 564
+      },
+      "AUTO_LOAD": {
+        "precision": 0.99045,
+        "recall": 1.0,
+        "f1_score": 0.9952,
+        "support": 830
+      },
+      "MAN_REF": {
+        "precision": 0.98714,
+        "recall": 0.97771,
+        "f1_score": 0.9824,
+        "support": 314
+      },
+      "AUTO_DEC": {
+        "precision": 1.0,
+        "recall": 0.98288,
+        "f1_score": 0.99136,
+        "support": 292
+      }
+    },
+    "confusion_matrix": {
+      "labels": [
+        "STP_ACC",
+        "AUTO_LOAD",
+        "MAN_REF",
+        "AUTO_DEC"
+      ],
+      "matrix": [
+        [
+          564,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          830,
+          0,
+          0
+        ],
+        [
+          0,
+          7,
+          307,
+          0
+        ],
+        [
+          0,
+          1,
+          4,
+          287
+        ]
+      ]
+    }
+  },
+  "loading_regressors": {
+    "extra_mortality_pct": {
+      "mae": 1.0335,
+      "r2": 0.97513,
+      "exact_match_after_5pct_round": 0.90843
+    },
+    "flat_extra_per_mille": {
+      "mae": 0.0001,
+      "r2": 1.0
+    }
+  },
+  "top_feature_importances": [
+    {
+      "feature": "tobacco_severity",
+      "importance": 0.21313
+    },
+    {
+      "feature": "hlv_ratio",
+      "importance": 0.18977
+    },
+    {
+      "feature": "bmi",
+      "importance": 0.11757
+    },
+    {
+      "feature": "total_cover_hlv_ratio",
+      "importance": 0.10512
+    },
+    {
+      "feature": "systolic_bp",
+      "importance": 0.06611
+    },
+    {
+      "feature": "diastolic_bp",
+      "importance": 0.05734
+    },
+    {
+      "feature": "occupation_code_idx",
+      "importance": 0.05268
+    },
+    {
+      "feature": "known_critical_pathology",
+      "importance": 0.04537
+    },
+    {
+      "feature": "pan_verified",
+      "importance": 0.04216
+    },
+    {
+      "feature": "occupation_class",
+      "importance": 0.02615
+    },
+    {
+      "feature": "early_death_first_degree",
+      "importance": 0.01651
+    },
+    {
+      "feature": "cibil_score",
+      "importance": 0.01602
+    },
+    {
+      "feature": "illicit_substance_history",
+      "importance": 0.01572
+    },
+    {
+      "feature": "cibil_below_550",
+      "importance": 0.01284
+    },
+    {
+      "feature": "hba1c_percentage",
+      "importance": 0.00895
+    }
+  ]
+}

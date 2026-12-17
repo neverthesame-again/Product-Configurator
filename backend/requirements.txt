@@ -10,3 +10,6 @@ langgraph>=0.2
 pypdf>=5.0
 cryptography>=44.0
 PyJWT>=2.10
+scikit-learn>=1.5
+numpy>=1.26
+joblib>=1.4

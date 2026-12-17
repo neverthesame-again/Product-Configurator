@@ -553,7 +553,7 @@ class UnderwritingService:
             if qr
             else None,
             "risk_assessment": self._serialize_risk(ra) if ra else None,
-            "recommendation": self._serialize_recommendation(rec) if rec else None,
+            "recommendation": self._serialize_recommendation(rec, app=app, ra=ra, indicators=indicators) if rec else None,
             "human_reviews": [self._serialize_human_review(h) for h in reviews],
             "executions": [self._serialize_execution(e) for e in execs],
             "events": events,
@@ -653,17 +653,85 @@ class UnderwritingService:
         }
 
     @staticmethod
-    def _serialize_recommendation(rec) -> dict[str, Any]:
+    def _serialize_recommendation(
+        rec,
+        *,
+        app=None,
+        ra=None,
+        indicators: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        rule_evals = (ra.rule_evaluations_json if ra else None) or []
+        ml_rule = next((r for r in rule_evals if r.get("rule_id") == "ML-GBDT-01"), None)
+        ml_decision = ml_rule.get("ml_decision") if ml_rule else None
+        em_pct = int(ml_rule.get("predicted_extra_mortality_pct") or 0) if ml_rule else 0
+        flat_extra = float(ml_rule.get("predicted_flat_extra_per_mille") or 0.0) if ml_rule else 0.0
+
+        req_sa = float(app.requested_sum_assured) if app else 0.0
+        base_prem = float(app.annual_premium) if app else 0.0
+        fin_summary = (indicators or {}).get("summary") or {}
+        indicative_hlv = float(fin_summary.get("indicative_hlv") or 0.0)
+
+        decision_status = "APPROVED"
+        approved_sa = req_sa
+        approved_prem = base_prem
+        counter_offer: dict[str, Any] | None = None
+
+        if rec.category == "OUTSIDE_CONFIGURED_UNDERWRITING_CRITERIA" or ml_decision == "AUTO_DEC":
+            decision_status = "DECLINED"
+            approved_sa = 0.0
+            approved_prem = 0.0
+        elif (
+            ml_decision in {"AUTO_LOAD", "MAN_REF"}
+            or rec.category in {"REFER_TO_HUMAN_UNDERWRITER", "ADDITIONAL_INFORMATION_REQUIRED"}
+            or em_pct > 0
+            or flat_extra > 0
+        ):
+            decision_status = "APPROVED_WITH_COUNTER_OFFER"
+            offered_sa = req_sa
+            conditions: list[str] = []
+            if indicative_hlv > 0 and req_sa > indicative_hlv:
+                offered_sa = round(indicative_hlv / 100_000.0) * 100_000.0
+                conditions.append(f"Sum Assured adjusted to maximum allowable HLV cap (INR {offered_sa:,.0f}).")
+            loading_pct = em_pct if em_pct > 0 else (25 if ml_decision == "MAN_REF" else 0)
+            scale = (offered_sa / req_sa) if req_sa > 0 else 1.0
+            revised_prem = round(base_prem * scale * (1.0 + loading_pct / 100.0) + flat_extra * (offered_sa / 1000.0), 2)
+            if loading_pct > 0:
+                conditions.append(f"+{loading_pct}% Extra Mortality risk loading applied automatically by GBDT classifier.")
+            if flat_extra > 0:
+                conditions.append(f"INR {flat_extra:.1f} per mille occupational flat extra applied.")
+            if not conditions:
+                conditions.append("Risk-adjusted terms applied automatically based on verified financial & clinical profile.")
+            approved_sa = offered_sa
+            approved_prem = revised_prem
+            counter_offer = {
+                "required": True,
+                "reason": (
+                    f"GBDT Underwriting Classifier ({ml_decision or rec.category}) applied automated "
+                    "risk-adjusted counter-offer terms — no manual review required."
+                ),
+                "requested_sum_assured": req_sa,
+                "offered_sum_assured": offered_sa,
+                "original_annual_premium": base_prem,
+                "revised_annual_premium": revised_prem,
+                "loading_pct": loading_pct,
+                "conditions": conditions,
+            }
+
         return {
             "id": rec.id,
             "category": rec.category,
+            "ml_decision": ml_decision,
+            "decision_status": decision_status,
+            "approved_sum_assured": approved_sa if app else None,
+            "approved_annual_premium": approved_prem if app else None,
+            "counter_offer": counter_offer,
             "confidence_score": rec.confidence_score,
             "uncertainty_notes": rec.uncertainty_notes_json or [],
             "supporting_evidence": rec.supporting_evidence_json or [],
             "unresolved_issues": rec.unresolved_issues_json or [],
             "recommended_actions": rec.recommended_actions_json or [],
             "report_summary": rec.report_summary,
-            "requires_human_review": rec.requires_human_review,
+            "requires_human_review": False,
             "status": rec.status,
             "updated_at": rec.updated_at.isoformat() if rec.updated_at else None,
         }

@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..integrations.llm_provider import get_llm_provider
+from ..ml import build_input_from_underwriting_context, get_underwriting_predictor
 from ..models.database import db_session
 from ..repositories.repo import UnderwritingRepository
 from ..rules.risk_engine import evaluate_underwriting_risk
@@ -47,6 +48,8 @@ class RiskAssessmentAgent(BaseUnderwritingAgent):
 
         with db_session() as db:
             repo = UnderwritingRepository(db)
+            app_rec = repo.get_application(application_id)
+            cust = repo.get_customer(app_rec.customer_id) if app_rec else None
             fin_records = repo.list_financial_records(application_id)
             fin_analysis = fin_records[0].indicators_json if fin_records and fin_records[0].indicators_json else {}
             med_payload = repo.decode_medical_record(repo.get_medical_record(application_id))
@@ -57,6 +60,10 @@ class RiskAssessmentAgent(BaseUnderwritingAgent):
                 "ITR_ACCESS": bool(repo.get_active_consent(application_id, "ITR_ACCESS")),
                 "ABHA_MEDICAL": bool(repo.get_active_consent(application_id, "ABHA_MEDICAL")),
             }
+            app_age = cust.age if cust else 34
+            app_gender = cust.gender if cust else "MALE"
+            app_sa = app_rec.requested_sum_assured if app_rec else 20_000_000.0
+            app_pan_verified = bool(cust and cust.masked_pan and cust.status != "UNVERIFIED")
 
         risk = evaluate_underwriting_risk(
             financial_analysis=fin_analysis,
@@ -66,13 +73,91 @@ class RiskAssessmentAgent(BaseUnderwritingAgent):
             documents_count=len(docs),
         )
 
+        # Run Gradient-Boosted Decision Tree (GBDT) underwriting classification model
+        ml_input = build_input_from_underwriting_context(
+            age=app_age,
+            gender=app_gender,
+            requested_sum_assured=app_sa,
+            financial_analysis=fin_analysis,
+            medical_payload=med_payload,
+            questionnaire_answers=answers,
+            pan_verified=app_pan_verified,
+        )
+        ml_result = get_underwriting_predictor().predict(ml_input)
+        ml_dict = ml_result.model_dump()
+
+        ml_status = (
+            "PASS"
+            if ml_result.decision == "STP_ACC"
+            else ("FAIL" if ml_result.decision == "AUTO_DEC" else "WARN")
+        )
+        ml_impact = {"STP_ACC": 0, "AUTO_LOAD": 10, "MAN_REF": 18, "AUTO_DEC": 35}.get(ml_result.decision, 0)
+        risk["rule_evaluations"].append(
+            {
+                "rule_id": "ML-GBDT-01",
+                "dimension": "ML Decision Classifier",
+                "name": f"GBDT Underwriting Decision ({ml_result.model_version})",
+                "status": ml_status,
+                "observed": (
+                    f"{ml_result.decision} ({ml_result.confidence * 100:.1f}% conf"
+                    + (
+                        f", +{ml_result.predicted_extra_mortality_pct}% EM"
+                        if ml_result.predicted_extra_mortality_pct > 0
+                        else ""
+                    )
+                    + (
+                        f", {ml_result.predicted_flat_extra_per_mille:.1f}‰ flat"
+                        if ml_result.predicted_flat_extra_per_mille > 0
+                        else ""
+                    )
+                    + ")"
+                ),
+                "threshold": "STP_ACC / AUTO_LOAD within risk appetite",
+                "impact_points": ml_impact,
+                "ml_decision": ml_result.decision,
+                "ml_confidence": ml_result.confidence,
+                "class_probabilities": ml_result.class_probabilities,
+                "predicted_extra_mortality_pct": ml_result.predicted_extra_mortality_pct,
+                "predicted_flat_extra_per_mille": ml_result.predicted_flat_extra_per_mille,
+            }
+        )
+        ml_score_val = int(round((ml_result.class_probabilities.get("STP_ACC", 0.0) + 0.7 * ml_result.class_probabilities.get("AUTO_LOAD", 0.0)) * 100))
+        risk["indicators"].append(
+            {
+                "dimension": "ML Underwriting Classifier (GBDT)",
+                "score": max(0, min(100, ml_score_val)),
+                "status": "STRONG" if ml_result.decision == "STP_ACC" else ("REVIEW" if ml_result.decision in {"AUTO_LOAD", "MAN_REF"} else "ALERT"),
+                "detail": (
+                    f"{ml_result.decision_label} ({ml_result.confidence * 100:.1f}% confidence"
+                    + (f", +{ml_result.predicted_extra_mortality_pct}% EM" if ml_result.predicted_extra_mortality_pct else "")
+                    + ")"
+                ),
+            }
+        )
+
+        self.emit(
+            application_id=application_id,
+            execution_id=execution_id,
+            task="Running Gradient-Boosted Underwriting Classifier",
+            status="IN_PROGRESS",
+            progress_percentage=60,
+            message=ml_result.rationale,
+            data={
+                "ml_decision": ml_result.decision,
+                "ml_confidence": ml_result.confidence,
+                "class_probabilities": ml_result.class_probabilities,
+                "predicted_extra_mortality_pct": ml_result.predicted_extra_mortality_pct,
+                "predicted_flat_extra_per_mille": ml_result.predicted_flat_extra_per_mille,
+            },
+        )
+
         self.emit(
             application_id=application_id,
             execution_id=execution_id,
             task="Generating explainable risk narrative",
             status="IN_PROGRESS",
             progress_percentage=75,
-            message=f"Deterministic risk tier: {risk['overall_risk_tier']} ({risk['risk_score']}/100); drafting evidence-backed narrative",
+            message=f"Deterministic risk tier: {risk['overall_risk_tier']} ({risk['risk_score']}/100) · GBDT: {ml_result.decision}; drafting evidence-backed narrative",
         )
         await self.sleep_or_pause(application_id, speed, 0.5)
 
@@ -83,6 +168,7 @@ class RiskAssessmentAgent(BaseUnderwritingAgent):
                 "risk_score": risk["risk_score"],
                 "rule_version": risk["rule_version"],
                 "recommended_category": risk["recommended_category"],
+                "ml_prediction": ml_dict,
                 "financial_summary": fin_analysis.get("summary") or {},
                 "inconsistencies": risk["inconsistencies"],
                 "missing_evidence": risk["missing_evidence"],
@@ -91,6 +177,7 @@ class RiskAssessmentAgent(BaseUnderwritingAgent):
 
         evidence_refs = [
             f"rules:{risk['rule_version']}",
+            f"ml_model:{ml_result.model_version}/{ml_result.decision}({ml_result.confidence:.2f})",
             f"financial_records:{len(fin_records)}_years",
             f"documents:{len(docs)}_itr_pdfs",
             f"llm_narrative:{llm_out.provider}/{llm_out.model}",
@@ -121,6 +208,8 @@ class RiskAssessmentAgent(BaseUnderwritingAgent):
                 summary={
                     "overall_risk_tier": risk["overall_risk_tier"],
                     "risk_score": risk["risk_score"],
+                    "ml_decision": ml_result.decision,
+                    "ml_confidence": ml_result.confidence,
                     "inconsistencies_count": len(risk["inconsistencies"]),
                     "missing_evidence_count": len(risk["missing_evidence"]),
                 },
@@ -132,7 +221,23 @@ class RiskAssessmentAgent(BaseUnderwritingAgent):
             task="Risk assessment completed",
             status="COMPLETED",
             progress_percentage=100,
-            message=f"Evidence-backed risk assessment completed — Tier: {risk['overall_risk_tier']} (Score {risk['risk_score']}/100)",
-            data={"risk_assessment_id": ra_id, "overall_risk_tier": risk["overall_risk_tier"], "risk_score": risk["risk_score"]},
+            message=f"Evidence-backed risk assessment completed — Tier: {risk['overall_risk_tier']} (Score {risk['risk_score']}/100) · GBDT: {ml_result.decision}",
+            data={
+                "risk_assessment_id": ra_id,
+                "overall_risk_tier": risk["overall_risk_tier"],
+                "risk_score": risk["risk_score"],
+                "ml_decision": ml_result.decision,
+                "ml_confidence": ml_result.confidence,
+            },
         )
-        return {**risk, "risk_assessment_id": ra_id, "explanation_narrative": llm_out.summary, "llm_metadata": llm_out.model_dump()}, evidence_refs, "COMPLETED"
+        return (
+            {
+                **risk,
+                "risk_assessment_id": ra_id,
+                "ml_prediction": ml_dict,
+                "explanation_narrative": llm_out.summary,
+                "llm_metadata": llm_out.model_dump(),
+            },
+            evidence_refs,
+            "COMPLETED",
+        )

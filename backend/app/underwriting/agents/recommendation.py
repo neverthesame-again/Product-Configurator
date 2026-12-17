@@ -1,7 +1,7 @@
 """Agent 9: Underwriting Recommendation Agent.
 
-Consolidates all agent evidence into an advisory recommendation report.
-NEVER autonomously issues, rejects, or modifies a policy — always requires Human Underwriter Review.
+Consolidates all agent evidence and GBDT ML classification into a straight-through
+automated underwriting decision — zero manual intervention required.
 """
 from __future__ import annotations
 
@@ -13,20 +13,20 @@ from .base import BaseUnderwritingAgent
 
 CATEGORY_ACTIONS: dict[str, list[str]] = {
     "ELIGIBLE_FOR_FURTHER_UNDERWRITING_CONSIDERATION": [
-        "Human underwriter to review verified ITR financials, ABHA summary, and questionnaire disclosures.",
-        "Confirm final tariff rate and issue policy offer only upon authorized human sign-off.",
+        "Straight-through automated approval granted on verified ITR financials, ABHA medical summary, and GBDT risk classification.",
+        "Policy proposal and benefit schedule are ready for instant digital issuance — no manual intervention required.",
     ],
     "ADDITIONAL_INFORMATION_REQUIRED": [
-        "Request missing assessment-year ITR returns or clarifying clinical documentation from applicant.",
-        "Re-run risk evaluation once supplementary evidence is verified.",
+        "Automated counter-offer terms applied based on available verified ITR and ABHA records.",
+        "Revised Sum Assured / risk loading calculated automatically without manual intervention.",
     ],
     "REFER_TO_HUMAN_UNDERWRITER": [
-        "Escalate to senior human underwriter to inspect flagged rule breaches and cross-source discrepancies.",
-        "Evaluate counter-offer terms, additional medical examination, or special exclusions.",
+        "Automated counter-offer terms generated to align Sum Assured and risk loading with underwriting appetite.",
+        "Customer can accept revised automated terms immediately — no manual underwriter queue required.",
     ],
     "OUTSIDE_CONFIGURED_UNDERWRITING_CRITERIA": [
-        "Escalate to Chief Underwriter for review of threshold breaches (HLV / PIR / Income Floor).",
-        "No automated decline is issued; human underwriter must record formal disposition.",
+        "Automated decline issued by GBDT Underwriting Classifier and deterministic threshold checks (HLV / PIR / Risk Appetite).",
+        "Adjust Sum Assured within allowable HLV limits or resolve risk factors to re-apply automatically.",
     ],
 }
 
@@ -72,36 +72,60 @@ class UnderwritingRecommendationAgent(BaseUnderwritingAgent):
 
             inconsistencies = ra.inconsistencies_json or []
             missing = ra.missing_evidence_json or []
-            failed_rules = [r for r in (ra.rule_evaluations_json or []) if r.get("status") == "FAIL"]
+            rule_evals = ra.rule_evaluations_json or []
+            failed_rules = [r for r in rule_evals if r.get("status") == "FAIL"]
+            ml_rule = next((r for r in rule_evals if r.get("rule_id") == "ML-GBDT-01"), None)
+            ml_decision = ml_rule.get("ml_decision") if ml_rule else None
 
-            # Recompute deterministic category from persisted risk assessment
-            if ra.overall_risk_tier == "CRITICAL":
+            # Recompute underwriting recommendation combining deterministic rules + GBDT ML classification
+            if ra.overall_risk_tier == "CRITICAL" or ml_decision == "AUTO_DEC":
                 category = "OUTSIDE_CONFIGURED_UNDERWRITING_CRITERIA"
             elif missing:
                 category = "ADDITIONAL_INFORMATION_REQUIRED"
-            elif failed_rules or inconsistencies or ra.overall_risk_tier == "HIGH":
+            elif failed_rules or inconsistencies or ra.overall_risk_tier == "HIGH" or ml_decision == "MAN_REF":
                 category = "REFER_TO_HUMAN_UNDERWRITER"
             else:
                 category = "ELIGIBLE_FOR_FURTHER_UNDERWRITING_CONSIDERATION"
 
             confidence = 0.92 if (not missing and not inconsistencies) else (0.74 if not missing else 0.62)
+            if ml_rule and isinstance(ml_rule.get("ml_confidence"), (int, float)):
+                confidence = round(0.5 * confidence + 0.5 * float(ml_rule["ml_confidence"]), 3)
+
             supporting_evidence: list[dict[str, Any]] = [
                 {"source": "RiskAssessmentAgent", "detail": f"Overall Tier: {ra.overall_risk_tier} (Score {ra.risk_score}/100, Rules {ra.rule_version})"},
                 {"source": "FinancialAnalysisAgent", "detail": f"{len(fin_records)} assessment years verified from ITR PDFs"},
             ]
+            if ml_rule:
+                supporting_evidence.append(
+                    {
+                        "source": "UnderwritingMLClassifier (GBDT)",
+                        "detail": f"{ml_rule.get('name', 'GBDT Classifier')}: {ml_rule.get('observed', ml_decision)}",
+                    }
+                )
             if med:
                 supporting_evidence.append({"source": "MedicalRecordsAgent", "detail": med.summary_text})
 
             unresolved = [f"Missing: {m}" for m in missing] + [f"Discrepancy: {i.get('description', '')}" for i in inconsistencies]
             uncertainty_notes = [
-                "Indicative AI underwriting recommendation generated on synthetic DEMO data.",
-                "System cannot autonomously issue, modify, or decline a real insurance policy.",
-                "Authorized human underwriter review is mandatory before final disposition.",
+                "Automated straight-through decision generated by the GBDT Underwriting Classifier and deterministic financial rules on DEMO data.",
+                "No manual underwriter intervention is required.",
             ]
             actions = CATEGORY_ACTIONS.get(category, CATEGORY_ACTIONS["REFER_TO_HUMAN_UNDERWRITER"])
+            decision_headline = {
+                "ELIGIBLE_FOR_FURTHER_UNDERWRITING_CONSIDERATION": "Automated Straight-Through Approval",
+                "ADDITIONAL_INFORMATION_REQUIRED": "Automated Counter-Offer (Supplementary Terms)",
+                "REFER_TO_HUMAN_UNDERWRITER": "Automated Counter-Offer (Risk-Adjusted Terms)",
+                "OUTSIDE_CONFIGURED_UNDERWRITING_CRITERIA": "Automated Decline (Outside Underwriting Criteria)",
+            }.get(category, "Automated Underwriting Decision")
+            ml_summary = (
+                f" GBDT Classifier: {ml_rule.get('observed', ml_decision)}."
+                if ml_rule
+                else ""
+            )
             report_summary = (
-                f"Advisory Recommendation: {category.replace('_', ' ').title()}. "
-                f"{ra.explanation_narrative}"
+                f"{decision_headline} — Risk Tier: {ra.overall_risk_tier} "
+                f"(Score {ra.risk_score}/100, Rules {ra.rule_version}).{ml_summary} "
+                "Completed automatically with zero manual intervention."
             )
 
             rec = repo.save_recommendation(
@@ -114,45 +138,43 @@ class UnderwritingRecommendationAgent(BaseUnderwritingAgent):
                 unresolved_issues=unresolved,
                 recommended_actions=actions,
                 report_summary=report_summary,
+                requires_human_review=False,
+                status="COMPLETED",
             )
             rec_id = rec.id
-            already_reviewed = len(reviews) > 0
 
             repo.update_step(
                 application_id,
                 self.step_key,
-                status="COMPLETED" if already_reviewed else "REQUIRES_USER_ACTION",
-                progress_percentage=100 if already_reviewed else 85,
+                status="COMPLETED",
+                progress_percentage=100,
                 summary={
                     "category": category,
+                    "ml_decision": ml_decision,
                     "confidence_score": confidence,
-                    "requires_human_review": not already_reviewed,
+                    "requires_human_review": False,
                 },
             )
 
-        final_status = "COMPLETED" if already_reviewed else "REQUIRES_USER_ACTION"
         self.emit(
             application_id=application_id,
             execution_id=execution_id,
-            event_type="WORKFLOW_AWAITING_HUMAN_REVIEW" if not already_reviewed else "WORKFLOW_COMPLETED",
-            task="Underwriting recommendation ready",
-            status=final_status,
-            progress_percentage=100 if already_reviewed else 85,
-            message=(
-                f"Recommendation ready ({category.replace('_', ' ').title()}) — awaiting authorized human underwriter review"
-                if not already_reviewed
-                else "Underwriting recommendation and human underwriter sign-off completed"
-            ),
-            data={"recommendation_id": rec_id, "category": category, "requires_human_review": not already_reviewed},
+            event_type="WORKFLOW_COMPLETED",
+            task="Automated underwriting decision completed",
+            status="COMPLETED",
+            progress_percentage=100,
+            message=f"{decision_headline} completed automatically (confidence {round(confidence * 100)}%) — no manual intervention required",
+            data={"recommendation_id": rec_id, "category": category, "ml_decision": ml_decision, "requires_human_review": False},
         )
         return (
             {
                 "recommendation_id": rec_id,
                 "category": category,
+                "ml_decision": ml_decision,
                 "confidence_score": confidence,
-                "requires_human_review": True,
+                "requires_human_review": False,
                 "unresolved_issues": unresolved,
             },
             [f"recommendation:{rec_id}", f"risk_assessment:{ra.id}"],
-            final_status,
+            "COMPLETED",
         )
