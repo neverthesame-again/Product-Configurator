@@ -97,11 +97,11 @@ export function AgentExecutionWorkspace({
         <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-navy-950 via-navy-900 to-navy-800 px-5 py-4 text-white">
           <div className="flex items-center gap-3.5">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/20">
-              <Building2 className="size-6 text-blue-200" />
+              <Building2 className="size-6 text-sky-200" />
             </span>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-bold tracking-tight">Income Tax Department</h2>
+                <h2 className="text-base font-bold tracking-tight text-white">Income Tax Department</h2>
                 <span
                   className={cn(
                     'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
@@ -121,7 +121,7 @@ export function AgentExecutionWorkspace({
           </div>
 
           <div className="flex items-center gap-2.5">
-            <span className={cn('rounded-md border px-2.5 py-1 text-xs font-semibold', stepColors.badge)}>
+            <span className={cn('rounded-full border px-2.5 py-0.5 text-xs font-semibold', stepColors.badge)}>
               {stepColors.label}
             </span>
             <Button

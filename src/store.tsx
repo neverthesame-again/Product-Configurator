@@ -678,20 +678,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
+            role={t.tone === 'error' ? 'alert' : 'status'}
             className={cn(
-              'animate-fade-in pointer-events-auto flex items-start gap-2.5 rounded-lg border bg-white px-3.5 py-3 text-[13px] shadow-lg',
+              'animate-fade-in pointer-events-auto flex items-start gap-2.5 rounded-xl border bg-white px-3.5 py-3 text-xs shadow-lg',
               t.tone === 'success' && 'border-emerald-200',
               t.tone === 'error' && 'border-red-200',
-              t.tone === 'info' && 'border-blue-200',
+              t.tone === 'info' && 'border-sky-200',
             )}
           >
-            {t.tone === 'success' && <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" />}
-            {t.tone === 'error' && <CircleAlert className="mt-0.5 size-4 shrink-0 text-red-600" />}
-            {t.tone === 'info' && <Info className="mt-0.5 size-4 shrink-0 text-blue-600" />}
+            {t.tone === 'success' && <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden />}
+            {t.tone === 'error' && <CircleAlert className="mt-0.5 size-4 shrink-0 text-red-600" aria-hidden />}
+            {t.tone === 'info' && <Info className="mt-0.5 size-4 shrink-0 text-sky-600" aria-hidden />}
             <p className="flex-1 text-slate-800">{t.message}</p>
             <button
+              type="button"
               aria-label="Dismiss notification"
-              className="rounded p-0.5 text-slate-400 hover:text-slate-700"
+              className="rounded-lg p-0.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
               onClick={() => setToasts((list) => list.filter((x) => x.id !== t.id))}
             >
               <X className="size-3.5" />

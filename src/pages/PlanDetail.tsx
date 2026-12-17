@@ -91,9 +91,9 @@ function CalcApiStatusBar({
 }) {
   if (error) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-900">
+      <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-900">
         <span className="flex items-center gap-2">
-          <AlertTriangle className="size-4 shrink-0 text-rose-600" />
+          <AlertTriangle className="size-4 shrink-0 text-red-600" />
           <span>{error}</span>
         </span>
         <Button size="sm" variant="outline" onClick={onRetry}>
@@ -143,7 +143,7 @@ function AnimatedStatTile({
           : 'border-slate-200 bg-white text-navy-900',
       )}
     >
-      <p className={cn('text-[11px] font-semibold uppercase tracking-wide', highlight ? 'text-cyan-200' : 'text-slate-500')}>
+      <p className={cn('text-xs font-semibold uppercase tracking-wide', highlight ? 'text-sky-200' : 'text-slate-500')}>
         {label}
       </p>
       <p className="mt-1 text-2xl font-bold tabular-nums tracking-tight">{display}</p>
@@ -502,8 +502,8 @@ function BimaJyotiSimulator() {
         </div>
 
         {data?.fallbackToLumpSum ? (
-          <p className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50/80 p-2.5 text-xs text-rose-900">
-            <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-rose-600" />
+          <p className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50/80 p-2.5 text-xs text-red-900">
+            <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-red-600" />
             Calculated instalment ({formatINR(data.calculatedInstalment)}/yr) is below the official <strong>₹50,000/yr</strong> floor (Part D Cl. 9). Proceeds revert to <strong>Lump Sum</strong>.
           </p>
         ) : (
@@ -1146,7 +1146,7 @@ export default function PlanDetail() {
       {/* Animated 3D Product Hero */}
       <section
         className={cn(
-          'animate-aurora relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br px-6 py-8 text-white shadow-[0_24px_60px_-20px_rgba(12,23,41,0.65)] sm:px-9',
+          'animate-aurora relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br px-6 py-8 text-white shadow-xl sm:px-9',
           HERO_GRADIENTS[meta.accent],
         )}
       >
@@ -1175,28 +1175,28 @@ export default function PlanDetail() {
                 </span>
                 <StatusBadge status={product.status} />
               </div>
-              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{product.name}</h1>
+              <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">{product.name}</h1>
               <p className="text-sm font-medium text-white/90">{meta.tagline}</p>
               <p className="text-xs text-white/75">{product.insurer} · Source: {meta.sourcePdf} ({meta.pdfPages} pages)</p>
             </div>
           </div>
 
           <div className="flex flex-col gap-3 lg:items-end">
-            <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 text-right backdrop-blur-md">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-sky-200">{meta.keyMetricLabel}</p>
+            <div className="rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-right backdrop-blur-md">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-200">{meta.keyMetricLabel}</p>
               <p className="text-lg font-bold text-white">{meta.keyMetricValue}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
               <Button
                 onClick={() => navigate('/illustrations')}
-                className="btn-shine h-10 rounded-xl bg-white px-4 font-semibold text-navy-950 shadow-md hover:bg-slate-100"
+                className="btn-shine h-10 bg-white px-4 font-semibold text-navy-950 shadow-md hover:bg-sky-50"
               >
                 <Bot className="size-4" /> Get Instant Quote
               </Button>
               <Button
                 variant="outline"
                 onClick={() => openStudio('/workflow/configuration/basic')}
-                className="h-10 rounded-xl border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                className="h-10 border-white/25 bg-white/10 text-white hover:border-white/40 hover:bg-white/20 hover:text-white"
               >
                 <SlidersHorizontal className="size-4" /> Open in Studio
               </Button>
@@ -1238,7 +1238,7 @@ export default function PlanDetail() {
       {/* Simple 3-Step Summary Strip */}
       <section className="grid grid-cols-1 gap-4 md:grid-cols-3" aria-label="How this plan works">
         {meta.howItWorks.map((s) => (
-          <div key={s.step} className="glass-panel rounded-2xl border border-slate-200/80 p-4">
+          <div key={s.step} className="glass-panel rounded-xl border border-slate-200/90 p-4">
             <div className="flex items-center gap-2.5">
               <span className="flex size-7 items-center justify-center rounded-lg bg-navy-900 text-xs font-bold text-white">
                 {s.step}
@@ -1252,7 +1252,7 @@ export default function PlanDetail() {
 
       {/* Plain-English Deep Dive Tabs */}
       <Tabs defaultValue="benefits" className="flex flex-col gap-4">
-        <TabsList className="rounded-xl border border-slate-200 bg-white px-3">
+        <TabsList className="rounded-xl border border-slate-200/90 bg-white px-3 shadow-xs">
           <TabsTrigger value="benefits">
             Benefits &amp; Riders ({config.benefits.length + config.riders.length})
           </TabsTrigger>

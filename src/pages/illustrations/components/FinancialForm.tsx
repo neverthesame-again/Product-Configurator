@@ -103,8 +103,8 @@ export function FinancialForm({
                 aria-checked={fin.smoker === o.v}
                 onClick={() => onChange({ smoker: o.v })}
                 className={cn(
-                  'h-9 min-w-20 rounded-md border px-4 text-sm font-medium',
-                  fin.smoker === o.v ? 'border-navy-700 bg-navy-800 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
+                  'h-9 min-w-20 rounded-lg border px-4 text-sm font-medium transition-colors',
+                  fin.smoker === o.v ? 'border-navy-900 bg-navy-900 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
                 )}
               >
                 {o.l}
@@ -130,7 +130,7 @@ export function FinancialForm({
         </FormField>
 
         <FormField label="Agent-suggested sum assured" hint={cap !== undefined ? `HLV cap ${formatINR(cap)} (income × ${suggestion!.hlv.multiplier})` : 'Enter the annual salary to get a suggestion'}>
-          <div className="flex h-9 items-center justify-between gap-2 rounded-md border border-dashed border-slate-300 bg-slate-50 px-3 text-sm">
+          <div className="flex h-9 items-center justify-between gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 text-sm">
             <span className="tabular-nums text-slate-800">{suggestion ? formatINR(suggestion.suggested_sum_assured) : '—'}</span>
             <Button size="sm" variant="ghost" disabled={!suggestion || fin.sumAssured === String(suggestion.suggested_sum_assured)} onClick={onApplySuggested}>
               Use suggested

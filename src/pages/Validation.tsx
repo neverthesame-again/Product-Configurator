@@ -58,7 +58,7 @@ export default function Validation() {
           {v.value ? <span>{v.value}</span> : <span className="italic text-slate-400">No value extracted</span>}
           {v.note && <p className="mt-0.5 text-xs text-slate-500">{v.note}</p>}
           {v.comment && (
-            <p className="mt-1 flex items-start gap-1 text-xs text-blue-800">
+            <p className="mt-1 flex items-start gap-1 text-xs text-sky-800">
               <MessageSquare className="mt-0.5 size-3 shrink-0" /> {v.comment}
             </p>
           )}

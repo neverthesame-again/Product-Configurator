@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { Building2, CheckCircle2, ClipboardList, HeartPulse, RefreshCw, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Input, NativeSelect } from '@/components/ui/form'
 import type { QuestionnaireData } from '../types/underwriting'
 
 interface Props {
@@ -51,14 +52,14 @@ export function QuestionnaireForm({ questionnaire, busy, onSubmit }: Props) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+      <section className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2.5">
-            <span className="flex size-9 items-center justify-center rounded-lg bg-blue-600 text-white">
+            <span className="flex size-9 items-center justify-center rounded-lg bg-navy-900 text-white">
               <ClipboardList className="size-5" />
             </span>
             <div>
-              <h2 className="text-base font-semibold text-navy-950">Auto-Filled Underwriting Questionnaire</h2>
+              <h2 className="text-base font-semibold text-navy-900">Auto-Filled Underwriting Questionnaire</h2>
               <p className="text-xs text-slate-500">
                 Template <span className="font-mono">{questionnaire.template_version}</span> · Populated directly from verified ITR &amp; ABHA Medical records
               </p>
@@ -66,18 +67,18 @@ export function QuestionnaireForm({ questionnaire, busy, onSubmit }: Props) {
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
               <CheckCircle2 className="size-3.5" /> Auto-Filled &amp; Verified
             </span>
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-blue-100 bg-blue-50/60 px-3.5 py-2.5 text-xs text-navy-900">
-          <Sparkles className="size-4 shrink-0 text-blue-600" />
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-sky-200 bg-sky-50/70 px-3.5 py-2.5 text-xs text-navy-900">
+          <Sparkles className="size-4 shrink-0 text-sky-600" />
           <span className="font-medium">
             All {questionnaire.questions.length} questions were auto-filled with zero manual entry required:
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-semibold text-indigo-800">
+          <span className="inline-flex items-center gap-1 rounded-full bg-navy-100 px-2 py-0.5 text-[11px] font-semibold text-navy-900">
             <Building2 className="size-3" /> {itrCount} from ITR
           </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
@@ -97,28 +98,28 @@ export function QuestionnaireForm({ questionnaire, busy, onSubmit }: Props) {
             return (
               <div key={q.id} className="rounded-lg border border-slate-200 bg-slate-50/40 p-3.5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <label htmlFor={`q-${q.id}`} className="block text-xs font-semibold text-navy-950">
+                  <label htmlFor={`q-${q.id}`} className="block text-xs font-semibold text-navy-900">
                     {q.label}
                   </label>
                   <span
                     className={
                       isItr
-                        ? 'inline-flex shrink-0 items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 ring-1 ring-indigo-200'
-                        : 'inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200'
+                        ? 'inline-flex shrink-0 items-center gap-1 rounded-full border border-navy-200 bg-navy-50 px-2 py-0.5 text-[11px] font-semibold text-navy-800'
+                        : 'inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800'
                     }
                   >
                     {isItr ? <Building2 className="size-3" /> : <HeartPulse className="size-3" />}
                     {isItr ? 'Auto-filled from ITR' : 'Auto-filled from ABHA Medical'}
                   </span>
                 </div>
-                {q.help_text && <p className="mt-0.5 text-[11px] text-slate-500">{q.help_text}</p>}
+                {q.help_text && <p className="mt-0.5 text-xs text-slate-500">{q.help_text}</p>}
 
                 {q.type === 'select' && (
-                  <select
+                  <NativeSelect
                     id={`q-${q.id}`}
                     value={String(answers[q.id] ?? '')}
                     onChange={(e) => handleChange(q.id, e.target.value)}
-                    className="mt-2 h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 text-xs text-slate-800"
+                    className="mt-2 text-xs"
                   >
                     <option value="">Select an option…</option>
                     {(q.options ?? []).map((opt) => (
@@ -126,7 +127,7 @@ export function QuestionnaireForm({ questionnaire, busy, onSubmit }: Props) {
                         {opt}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 )}
 
                 {q.type === 'radio' && (
@@ -136,9 +137,9 @@ export function QuestionnaireForm({ questionnaire, busy, onSubmit }: Props) {
                       return (
                         <label
                           key={opt}
-                          className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+                          className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                             checked
-                              ? 'border-blue-500 bg-blue-50 text-blue-900'
+                              ? 'border-navy-900 bg-navy-50 text-navy-900'
                               : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                           }`}
                         >
@@ -148,7 +149,7 @@ export function QuestionnaireForm({ questionnaire, busy, onSubmit }: Props) {
                             value={opt}
                             checked={checked}
                             onChange={() => handleChange(q.id, opt)}
-                            className="accent-blue-600"
+                            className="accent-navy-900"
                           />
                           {opt}
                         </label>
@@ -158,14 +159,14 @@ export function QuestionnaireForm({ questionnaire, busy, onSubmit }: Props) {
                 )}
 
                 {q.type === 'number' && (
-                  <input
+                  <Input
                     id={`q-${q.id}`}
                     type="number"
                     min={q.min ?? 0}
                     placeholder={q.placeholder}
                     value={answers[q.id] !== undefined && answers[q.id] !== null ? String(answers[q.id]) : ''}
                     onChange={(e) => handleChange(q.id, e.target.value === '' ? '' : Number(e.target.value))}
-                    className="mt-2 h-9 w-full max-w-xs rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-800"
+                    className="mt-2 max-w-xs text-xs"
                   />
                 )}
               </div>

@@ -121,7 +121,7 @@ export function MedicalRecordsSummary({
             </span>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-bold tracking-tight">ABHA / ABDM Health Exchange</h2>
+                <h2 className="text-base font-bold tracking-tight text-white">ABHA / ABDM Health Exchange</h2>
                 <span
                   className={cn(
                     'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
@@ -141,7 +141,7 @@ export function MedicalRecordsSummary({
           </div>
 
           <div className="flex items-center gap-2.5">
-            <span className={cn('rounded-md border px-2.5 py-1 text-xs font-semibold', stepColors.badge)}>
+            <span className={cn('rounded-full border px-2.5 py-0.5 text-xs font-semibold', stepColors.badge)}>
               {stepColors.label}
             </span>
             <Button
@@ -170,8 +170,8 @@ export function MedicalRecordsSummary({
       <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
         <div className="mb-3 flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-semibold text-navy-950">ABDM Clinical FHIR Bundles</h3>
-            <p className="text-[11px] text-slate-500">Encrypted health records fetched from linked hospitals &amp; diagnostic labs</p>
+            <h3 className="text-sm font-semibold text-navy-900">ABDM Clinical FHIR Bundles</h3>
+            <p className="text-xs text-slate-500">Encrypted health records fetched from linked hospitals &amp; diagnostic labs</p>
           </div>
           <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
             {abhaDocuments.filter((d) => d.status === 'DOWNLOADED').length}/{bundleRows.length} Verified
@@ -190,7 +190,7 @@ export function MedicalRecordsSummary({
                     </span>
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-semibold text-navy-950">{doc.file_name}</span>
+                        <span className="text-xs font-semibold text-navy-900">{doc.file_name}</span>
                         {doc.assessment_year && (
                           <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200">
                             {doc.assessment_year}
@@ -263,7 +263,7 @@ export function MedicalRecordsSummary({
               {Object.entries(medical.vitals).map(([k, v]) => (
                 <div key={k} className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
                   <p className="text-[11px] uppercase tracking-wide text-slate-400">{k.replace(/_/g, ' ')}</p>
-                  <p className="mt-0.5 font-mono text-sm font-bold text-navy-950">{String(v)}</p>
+                  <p className="mt-0.5 font-mono text-sm font-bold text-navy-900">{String(v)}</p>
                 </div>
               ))}
             </div>
@@ -272,7 +272,7 @@ export function MedicalRecordsSummary({
           {medical.lab_panels && medical.lab_panels.length > 0 && (
             <div>
               <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                <Activity className="size-3.5 text-blue-600" /> Diagnostic Lab Panels
+                <Activity className="size-3.5 text-sky-600" /> Diagnostic Lab Panels
               </h3>
               <div className="overflow-x-auto rounded-lg border border-slate-200">
                 <table className="w-full text-left text-xs">
@@ -287,7 +287,7 @@ export function MedicalRecordsSummary({
                   <tbody className="divide-y divide-slate-100">
                     {medical.lab_panels.map((lp) => (
                       <tr key={lp.test}>
-                        <td className="px-3 py-2 font-medium text-navy-950">{lp.test}</td>
+                        <td className="px-3 py-2 font-medium text-navy-900">{lp.test}</td>
                         <td className="px-3 py-2 font-mono font-semibold text-slate-800">{lp.value}</td>
                         <td className="px-3 py-2 text-slate-500">{lp.reference_range}</td>
                         <td className="px-3 py-2">

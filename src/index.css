@@ -1,9 +1,16 @@
 @import "tailwindcss";
 
+/* ============================================================================
+ * CoverNova Global Design System — Centralized Theme Tokens
+ * Single source of truth for typography, brand/semantic palette, surfaces,
+ * radii, elevation, focus states, and motion across all portal modules.
+ * ========================================================================== */
+
 @theme {
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
 
+  /* Core Brand Navy Scale (preserved from CoverNova brand mark) */
   --color-navy-50: #f3f6fb;
   --color-navy-100: #e4ebf5;
   --color-navy-200: #c9d6ea;
@@ -14,41 +21,107 @@
   --color-navy-700: #2a426c;
   --color-navy-800: #1f3256;
   --color-navy-900: #14233f;
-  --color-navy-950: #0c1729;
+  --color-navy-950: #0b152a;
+
+  /* Semantic Surface & Brand Aliases */
+  --color-canvas: #f4f7fc;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f8fafc;
+  --color-surface-muted: #f1f5f9;
+  --color-brand-primary: #14233f;
+  --color-brand-secondary: #1f3256;
+  --color-brand-accent: #0284c7;
+
+  /* Standardized Radii & Elevation */
+  --radius-control: 0.5rem;
+  --radius-card: 0.75rem;
+  --radius-hero: 1rem;
+  --shadow-card: 0 1px 2px rgba(11, 21, 42, 0.04), 0 1px 3px rgba(11, 21, 42, 0.05);
+  --shadow-card-hover: 0 14px 28px -14px rgba(11, 21, 42, 0.16), 0 4px 10px -4px rgba(11, 21, 42, 0.06);
+  --shadow-hero: 0 24px 56px -24px rgba(11, 21, 42, 0.62);
+}
+
+:root {
+  color-scheme: light;
+  --cn-text-heading: var(--color-navy-900);
+  --cn-text-primary: var(--color-slate-900);
+  --cn-text-secondary: var(--color-slate-600);
+  --cn-text-muted: var(--color-slate-500);
+  --cn-border: var(--color-slate-200);
+  --cn-border-strong: var(--color-slate-300);
+  --cn-focus-ring: var(--color-brand-accent);
+  --cn-hero-from: var(--color-navy-950);
+  --cn-hero-via: var(--color-navy-900);
+  --cn-hero-to: #0e364c;
+  --cn-success: var(--color-emerald-600);
+  --cn-warning: var(--color-amber-600);
+  --cn-danger: var(--color-red-600);
+  --cn-info: var(--color-sky-600);
 }
 
 @layer base {
   *,
   ::before,
   ::after {
-    border-color: var(--color-slate-200);
+    border-color: var(--cn-border);
   }
+
   html,
   body,
   #root {
     height: 100%;
   }
+
+  html {
+    overflow-x: clip;
+    text-size-adjust: 100%;
+  }
+
   body {
-    background-color: #f4f7fc;
+    background-color: var(--color-canvas);
     background-image:
-      radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.08) 0px, transparent 42%),
-      radial-gradient(at 100% 0%, rgba(99, 102, 241, 0.09) 0px, transparent 45%),
-      radial-gradient(at 50% 100%, rgba(16, 185, 129, 0.06) 0px, transparent 45%);
+      radial-gradient(at 0% 0%, rgba(14, 165, 233, 0.07) 0px, transparent 42%),
+      radial-gradient(at 100% 0%, rgba(31, 50, 86, 0.07) 0px, transparent 45%),
+      radial-gradient(at 50% 100%, rgba(16, 185, 129, 0.05) 0px, transparent 45%);
     background-attachment: fixed;
-    color: var(--color-slate-800);
+    color: var(--cn-text-primary);
     font-family: var(--font-sans);
     font-size: 14px;
-    line-height: 1.45;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    letter-spacing: -0.015em;
+  }
+
   :focus-visible {
-    outline: 2px solid var(--color-blue-500);
-    outline-offset: 1px;
+    outline: 2px solid var(--cn-focus-ring);
+    outline-offset: 2px;
   }
+
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]) {
     cursor: pointer;
   }
+}
+
+/* ---------- Standardized Brand Surfaces ---------- */
+
+.hero-surface {
+  background-image: linear-gradient(135deg, var(--cn-hero-from) 0%, var(--cn-hero-via) 52%, var(--cn-hero-to) 100%);
+  box-shadow: var(--shadow-hero);
+}
+
+.ds-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--cn-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
 }
 
 /* ---------- 3D Perspective & Rotating Keyframes ---------- */
@@ -131,12 +204,6 @@
   50% { transform: translateY(-9px) rotateY(14deg) rotateX(-5deg); }
 }
 
-@keyframes coin-3d-flip {
-  0% { transform: rotateY(0deg); }
-  50% { transform: rotateY(180deg); }
-  100% { transform: rotateY(360deg); }
-}
-
 @keyframes card-levitate {
   0%, 100% { transform: translate3d(0, 0, 42px); }
   50% { transform: translate3d(0, -8px, 52px); }
@@ -161,11 +228,11 @@
 }
 
 .animate-fade-in {
-  animation: fade-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fade-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-slide-up {
-  animation: slide-up-fade 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: slide-up-fade 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-float-slow {
@@ -233,20 +300,20 @@
 .stagger-5 { animation-delay: 320ms; }
 .stagger-6 { animation-delay: 390ms; }
 
-/* Premium Glass Surface & Card Lift */
+/* Refined Glass Surface & Card Lift */
 .glass-panel {
-  background: rgba(255, 255, 255, 0.84);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 30px -18px rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-card);
 }
 
 .card-lift {
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
 }
 .card-lift:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 22px 42px -18px rgba(15, 23, 42, 0.22), 0 6px 14px -6px rgba(15, 23, 42, 0.08);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
 }
 
 /* Shimmer CTA highlight */
@@ -259,7 +326,7 @@
   position: absolute;
   inset: 0;
   width: 45%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
   transform: translateX(-140%) skewX(-18deg);
   pointer-events: none;
 }
@@ -267,38 +334,41 @@
   animation: shimmer-sweep 0.85s ease-out;
 }
 
-/* Styled range sliders for live benefit simulators */
+/* Accessible range sliders for live benefit simulators (token-driven) */
 input[type="range"].aegis-slider {
   -webkit-appearance: none;
   appearance: none;
   height: 7px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #c7d2fe, #99f6e4);
-  outline: none;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, var(--color-navy-200), var(--color-sky-200));
+}
+input[type="range"].aegis-slider:focus-visible {
+  outline: 2px solid var(--cn-focus-ring);
+  outline-offset: 4px;
 }
 input[type="range"].aegis-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 20px;
   height: 20px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #1e3a8a, #4f46e5);
-  border: 2.5px solid white;
-  box-shadow: 0 3px 10px rgba(79, 70, 229, 0.42);
+  border-radius: 9999px;
+  background: linear-gradient(135deg, var(--color-navy-900), var(--color-brand-accent));
+  border: 2.5px solid var(--color-surface);
+  box-shadow: 0 3px 10px rgba(20, 35, 63, 0.35);
   cursor: pointer;
   transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 input[type="range"].aegis-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.22);
-  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.6);
+  transform: scale(1.16);
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.45);
 }
 input[type="range"].aegis-slider::-moz-range-thumb {
   width: 20px;
   height: 20px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #1e3a8a, #4f46e5);
-  border: 2.5px solid white;
-  box-shadow: 0 3px 10px rgba(79, 70, 229, 0.42);
+  border-radius: 9999px;
+  background: linear-gradient(135deg, var(--color-navy-900), var(--color-brand-accent));
+  border: 2.5px solid var(--color-surface);
+  box-shadow: 0 3px 10px rgba(20, 35, 63, 0.35);
   cursor: pointer;
   transition: transform 0.16s ease;
 }

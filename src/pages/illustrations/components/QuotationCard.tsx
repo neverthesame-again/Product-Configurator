@@ -316,13 +316,13 @@ export function QuotationCard({ quote, busy, onProceed, onApplySuggested, onEdit
       </div>
 
       {quote.narrative && (
-        <p className="rounded-md border border-blue-100 bg-blue-50 px-3 py-2 text-[13px] text-blue-950">
+        <p className="rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs text-sky-950">
           <span className="font-semibold">AI narrative (explanation only): </span>{quote.narrative}
         </p>
       )}
 
       {quote.can_proceed && (
-        <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-navy-200 bg-navy-50/50 p-3.5 text-xs text-slate-700 transition-colors hover:bg-navy-50">
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-navy-200 bg-navy-50/50 p-3.5 text-xs text-slate-700 transition-colors hover:bg-navy-50">
           <input
             type="checkbox"
             checked={proposalConsent}

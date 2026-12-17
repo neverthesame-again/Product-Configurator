@@ -41,21 +41,22 @@ function WorkflowStepper({ current }: { current: number }) {
   }
 
   return (
-    <aside className="rounded-lg border border-slate-200 bg-white lg:sticky lg:top-0" aria-label="Workflow navigation">
-      <div className="border-b px-4 py-3.5">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{isNew ? 'New product setup' : 'Product configuration'}</p>
-        <p className="mt-0.5 truncate text-[15px] font-semibold text-navy-900" title={active?.name}>
+    <aside className="rounded-xl border border-slate-200/90 bg-white shadow-xs lg:sticky lg:top-0" aria-label="Workflow navigation">
+      <div className="border-b border-slate-200 px-4 py-3.5">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{isNew ? 'New product setup' : 'Product configuration'}</p>
+        <p className="mt-0.5 truncate text-sm font-semibold text-navy-900" title={active?.name}>
           {active?.name ?? 'No product selected'}
         </p>
         <div className="mt-3 flex items-center justify-between text-xs text-slate-600">
           <span>
             {count} of {STEPS.length} steps complete
           </span>
-          <span className="tabular-nums">{Math.round((count / STEPS.length) * 100)}%</span>
+          <span className="tabular-nums font-medium">{Math.round((count / STEPS.length) * 100)}%</span>
         </div>
         <ProgressIndicator value={(count / STEPS.length) * 100} tone={count === STEPS.length ? 'success' : 'default'} className="mt-1.5" label="Workflow completion" />
         <button
-          className="mt-3 flex w-full items-center justify-between rounded-md border border-slate-200 px-3 py-2 text-[13px] font-medium text-slate-700 lg:hidden"
+          type="button"
+          className="mt-3 flex w-full items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 lg:hidden"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
         >
@@ -75,7 +76,7 @@ function WorkflowStepper({ current }: { current: number }) {
                 className={cn(
                   'flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold',
                   isDone && 'border-emerald-600 bg-emerald-600 text-white',
-                  isCurrent && 'border-navy-800 bg-navy-800 text-white',
+                  isCurrent && 'border-navy-900 bg-navy-900 text-white',
                   !isDone && !isCurrent && 'border-slate-300 bg-white text-slate-500',
                 )}
               >
@@ -91,8 +92,8 @@ function WorkflowStepper({ current }: { current: number }) {
             </>
           )
           const rowClass = cn(
-            'flex items-center gap-3 rounded-md px-2.5 py-2',
-            isCurrent && 'bg-navy-50 shadow-[inset_3px_0_0_var(--color-navy-800)]',
+            'flex items-center gap-3 rounded-lg px-2.5 py-2 transition-colors',
+            isCurrent && 'bg-navy-50 shadow-[inset_3px_0_0_var(--color-navy-900)]',
             canOpen && !isCurrent && 'hover:bg-slate-50',
           )
           return (
@@ -114,8 +115,8 @@ function WorkflowStepper({ current }: { current: number }) {
                         to={`/workflow/configuration/${s.id}`}
                         className={({ isActive }) =>
                           cn(
-                            'flex items-center gap-2 rounded px-2 py-1.5 text-[13px] text-slate-600 hover:bg-slate-50 hover:text-slate-900',
-                            isActive && 'bg-blue-50 font-medium text-blue-800 hover:bg-blue-50',
+                            'flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-slate-600 transition-colors hover:bg-slate-50 hover:text-navy-900',
+                            isActive && 'bg-navy-50 font-semibold text-navy-900 hover:bg-navy-50',
                           )
                         }
                       >
@@ -205,7 +206,7 @@ export function WorkflowLayout({ step, actions, children }: WorkflowLayoutProps)
   return (
     <>
       <PageHeader
-        breadcrumbs={[{ label: 'Product Search', to: '/products' }, { label: active.name }, { label: meta.label }]}
+        breadcrumbs={[{ label: 'Home', to: '/explore' }, { label: 'Product Catalogue', to: '/products' }, { label: active.name }, { label: meta.label }]}
         title={meta.title}
         description={meta.description}
         status={<StatusBadge status={active.status} />}

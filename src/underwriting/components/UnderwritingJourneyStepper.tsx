@@ -41,14 +41,14 @@ export function UnderwritingJourneyStepper({ steps, activeStep, consentsValid, o
   return (
     <aside
       aria-label="Underwriting Journey"
-      className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
+      className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs"
     >
       <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-3">
         <div>
-          <h2 className="text-sm font-semibold text-navy-950">Underwriting Journey</h2>
-          <p className="text-[11px] text-slate-500">6-stage autonomous workflow</p>
+          <h2 className="text-sm font-semibold text-navy-900">Underwriting Journey</h2>
+          <p className="text-xs text-slate-500">6-stage autonomous workflow</p>
         </div>
-        <span className="rounded-full bg-navy-50 px-2 py-0.5 text-[11px] font-semibold text-navy-800">
+        <span className="rounded-full bg-navy-50 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-navy-900">
           {steps.filter((s) => s.status === 'COMPLETED').length}/{steps.length}
         </span>
       </div>
@@ -79,7 +79,7 @@ export function UnderwritingJourneyStepper({ steps, activeStep, consentsValid, o
                 className={cn(
                   'group flex w-full items-start gap-3 rounded-lg border px-2.5 py-2.5 text-left transition-colors',
                   selected
-                    ? 'border-blue-300 bg-blue-50/70 shadow-2xs'
+                    ? 'border-navy-300 bg-navy-50/80 shadow-xs'
                     : permitted
                       ? 'border-transparent hover:border-slate-200 hover:bg-slate-50'
                       : 'cursor-not-allowed border-transparent opacity-60',
@@ -96,17 +96,17 @@ export function UnderwritingJourneyStepper({ steps, activeStep, consentsValid, o
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-1">
-                    <span className={cn('truncate text-[13px] font-semibold', selected ? 'text-navy-950' : 'text-slate-800')}>
+                    <span className={cn('truncate text-xs font-semibold', selected ? 'text-navy-900' : 'text-slate-800')}>
                       {step.step_order}. {step.title}
                     </span>
                   </div>
 
                   <div className="mt-1 flex items-center justify-between gap-2">
-                    <span className={cn('inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-semibold', colors.badge)}>
+                    <span className={cn('inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold', colors.badge)}>
                       {colors.label}
                     </span>
                     {step.status === 'IN_PROGRESS' && (
-                      <span className="font-mono text-[11px] font-semibold text-blue-700">{step.progress_percentage}%</span>
+                      <span className="font-mono text-xs font-semibold text-sky-700">{step.progress_percentage}%</span>
                     )}
                   </div>
 
@@ -127,9 +127,9 @@ export function UnderwritingJourneyStepper({ steps, activeStep, consentsValid, o
       )}
 
       {/* Legend */}
-      <div className="mt-4 grid grid-cols-2 gap-1.5 border-t border-slate-100 pt-3 text-[10px] text-slate-500">
+      <div className="mt-4 grid grid-cols-2 gap-1.5 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
         <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-emerald-600" />Completed</span>
-        <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-blue-600" />In Progress</span>
+        <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-sky-600" />In Progress</span>
         <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-slate-300" />Pending</span>
         <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-amber-500" />User Action</span>
         <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-red-600" />Failed</span>

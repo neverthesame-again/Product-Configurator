@@ -38,15 +38,15 @@ export function LiveAgentActivityTimeline({ events, onInspectExecution, onRetryE
       >
         <div className="flex items-center gap-2">
           {expanded ? <ChevronDown className="size-4 text-slate-500" /> : <ChevronRight className="size-4 text-slate-500" />}
-          <Bot className="size-4 text-blue-600" />
+          <Bot className="size-4 text-sky-600" />
           <div>
-            <h3 className="text-sm font-semibold text-navy-950">Live Activity: Agent Progress</h3>
-            <p className="text-[11px] text-slate-500">
+            <h3 className="text-sm font-semibold text-navy-900">Live Activity: Agent Progress</h3>
+            <p className="text-xs text-slate-500">
               {expanded ? 'Click to collapse agent stream' : 'Collapsed by default · Click to inspect real-time agent events'}
             </p>
           </div>
         </div>
-        <span className="rounded-full bg-blue-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-blue-700">
+        <span className="rounded-full bg-sky-50 px-2.5 py-0.5 font-mono text-xs font-semibold text-sky-800">
           {events.length} events
         </span>
       </button>
@@ -72,7 +72,7 @@ export function LiveAgentActivityTimeline({ events, onInspectExecution, onRetryE
                     : isAction
                       ? 'border-amber-200 bg-amber-50/50'
                       : isRetry
-                        ? 'border-blue-200 bg-blue-50/40'
+                        ? 'border-sky-200 bg-sky-50/40'
                         : 'border-slate-200 bg-white',
                 )}
               >
@@ -86,16 +86,16 @@ export function LiveAgentActivityTimeline({ events, onInspectExecution, onRetryE
                       ) : isAction ? (
                         <AlertTriangle className="size-4 text-amber-600" />
                       ) : (
-                        <LoaderCircle className="size-4 animate-spin text-blue-600" />
+                        <LoaderCircle className="size-4 animate-spin text-sky-600" />
                       )}
                     </span>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-xs font-semibold text-navy-950">{ev.task}</span>
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-600">
+                        <span className="text-xs font-semibold text-navy-900">{ev.task}</span>
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-600">
                           {ev.agent_name}
                         </span>
-                        <span className={cn('rounded border px-1.5 py-0.5 text-[10px] font-semibold', colors.badge)}>
+                        <span className={cn('rounded-full border px-2 py-0.5 text-[11px] font-semibold', colors.badge)}>
                           {ev.status}
                         </span>
                       </div>

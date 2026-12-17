@@ -39,7 +39,7 @@ export function DocumentDownloadProgress({ documents }: Props) {
     <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
       <div className="mb-3 flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-semibold text-navy-950">ITR Document Downloads</h3>
+          <h3 className="text-sm font-semibold text-navy-900">ITR Document Downloads</h3>
           <p className="text-[11px] text-slate-500">Synthetic PDF returns with SHA-256 integrity verification</p>
         </div>
         <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
@@ -59,7 +59,7 @@ export function DocumentDownloadProgress({ documents }: Props) {
                   </span>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-navy-950">{doc.file_name}</span>
+                      <span className="text-xs font-semibold text-navy-900">{doc.file_name}</span>
                       {doc.assessment_year && (
                         <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200">
                           {doc.assessment_year}
@@ -100,7 +100,7 @@ export function DocumentDownloadProgress({ documents }: Props) {
                       ? 'bg-red-500'
                       : doc.status === 'DOWNLOADED'
                         ? 'bg-emerald-600'
-                        : 'bg-blue-600',
+                        : 'bg-sky-600',
                   )}
                   style={{ width: `${doc.download_progress}%` }}
                 />

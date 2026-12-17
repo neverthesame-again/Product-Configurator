@@ -28,7 +28,7 @@ function DocumentViewer({ doc, page, setPage }: { doc: WorkflowDoc; page: number
   const go = (p: number) => setPage(Math.max(1, Math.min(summary.pages, p)))
 
   return (
-    <div className="flex min-w-0 flex-col rounded-lg border border-slate-200">
+    <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200/90">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-slate-50 px-3 py-2">
         <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">Document Viewer</span>
         <div className="flex items-center gap-1.5 text-[13px] text-slate-600">
@@ -65,7 +65,7 @@ function DocumentViewer({ doc, page, setPage }: { doc: WorkflowDoc; page: number
             </div>
           ))}
           {fields.map((f) => (
-            <div key={f.label} className="rounded border-l-2 border-blue-500 bg-blue-50 px-2.5 py-2 text-xs text-slate-800">
+            <div key={f.label} className="rounded border-l-2 border-sky-500 bg-sky-50 px-2.5 py-2 text-xs text-slate-800">
               <span className="font-semibold">{f.label}:</span> {f.value}
             </div>
           ))}
@@ -84,7 +84,7 @@ function DocumentViewer({ doc, page, setPage }: { doc: WorkflowDoc; page: number
           <span className="size-2.5 rounded-sm bg-amber-400" /> Important clause
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-sm bg-blue-500" /> Extracted value
+          <span className="size-2.5 rounded-sm bg-sky-500" /> Extracted value
         </span>
       </div>
     </div>
@@ -223,11 +223,11 @@ export default function DocumentSummary() {
                     </thead>
                     <tbody>
                       {summary.extracted.map((e) => (
-                        <tr key={e.label} className={cn('border-b last:border-0', page === e.page && 'bg-blue-50/60')}>
+                        <tr key={e.label} className={cn('border-b last:border-0', page === e.page && 'bg-sky-50/70')}>
                           <td className="px-1 py-2 font-medium text-slate-900">{e.label}</td>
                           <td className="px-1 py-2 text-slate-700">{e.value}</td>
                           <td className="px-1 py-2 text-right">
-                            <button onClick={() => setPage(e.page)} className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-xs text-blue-700 hover:bg-blue-50" aria-label={`Go to page ${e.page}`}>
+                            <button type="button" onClick={() => setPage(e.page)} className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs font-medium text-sky-700 transition-colors hover:bg-sky-50" aria-label={`Go to page ${e.page}`}>
                               p.{e.page}
                             </button>
                           </td>

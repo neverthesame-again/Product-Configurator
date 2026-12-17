@@ -25,7 +25,7 @@ export default function ProposalPlaceholderPage() {
   return (
     <>
       <PageHeader
-        breadcrumbs={[{ label: 'Home', to: '/dashboard' }, { label: 'Illustrations', to: '/illustrations' }, { label: 'Proposal' }]}
+        breadcrumbs={[{ label: 'Home', to: '/explore' }, { label: 'Illustrations', to: '/illustrations' }, { label: 'Proposal' }]}
         title="Proposal"
         description="The proposal journey is the next step and is not built yet. This page shows the quotation you are proceeding with."
         actions={

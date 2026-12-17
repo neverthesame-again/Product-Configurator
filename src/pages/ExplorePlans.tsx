@@ -191,9 +191,9 @@ export default function ExplorePlans() {
   const comparedProducts = livePlans.filter((p) => compareIds.includes(p.id))
 
   return (
-    <div className="flex flex-col gap-7 pb-10">
-      {/* ---------- Calm, Luxury 3D Hero ---------- */}
-      <section className="animate-aurora relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#081226] via-[#132954] to-[#0e364c] px-7 py-8 text-white shadow-[0_24px_60px_-24px_rgba(12,23,41,0.65)] sm:px-11 sm:py-10">
+    <div className="flex flex-col gap-6 pb-4">
+      {/* ---------- CoverNova Brand Hero ---------- */}
+      <section className="hero-surface animate-aurora relative overflow-hidden rounded-2xl border border-white/10 px-6 py-8 text-white sm:px-10 sm:py-10">
         <div
           aria-hidden
           className="animate-float-slow pointer-events-none absolute -right-12 -top-12 size-64 rounded-full bg-sky-400/15 blur-3xl"
@@ -204,34 +204,36 @@ export default function ExplorePlans() {
         />
 
         <div className="relative z-10 grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
-          <div className="space-y-5 lg:col-span-7">
+          <div className="space-y-4 lg:col-span-7">
             <p className="inline-flex items-center gap-2 text-xs font-medium tracking-wide text-sky-200">
               <span className="size-1.5 rounded-full bg-emerald-400" />
               {livePlans.length} Registered IRDAI-Compliant Insurance Products
             </p>
 
-            <h1 className="text-3xl font-bold tracking-tight text-white sm:text-[42px] sm:leading-[1.12]">
+            <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl sm:leading-[1.15]">
               Insurance that feels{' '}
               <span className="bg-gradient-to-r from-sky-300 via-emerald-200 to-amber-200 bg-clip-text text-transparent">
                 simple &amp; clear.
               </span>
             </h1>
 
-            <p className="max-w-lg text-[15px] leading-relaxed text-slate-200/90">
+            <p className="max-w-lg text-sm leading-relaxed text-slate-200/95 sm:text-base">
               Explore registered protection, health, and savings plans—simulate exact BaNCS payouts interactively or onboard a new insurance product directly from its policy documents.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Button
+                size="lg"
                 onClick={() => navigate('/advisor')}
-                className="btn-shine h-11 rounded-xl bg-white px-5 font-semibold text-navy-950 shadow-lg hover:bg-sky-50"
+                className="btn-shine bg-white text-navy-950 shadow-lg hover:bg-sky-50"
               >
                 <MessageSquare className="size-4" /> Help Me Choose
               </Button>
               <Button
+                size="lg"
                 variant="outline"
                 onClick={registerNewProduct}
-                className="h-11 rounded-xl border-white/25 bg-white/10 px-5 font-semibold text-white backdrop-blur-md hover:bg-white/20 hover:text-white"
+                className="border-white/25 bg-white/10 text-white backdrop-blur-md hover:border-white/40 hover:bg-white/20 hover:text-white"
               >
                 <FilePlus2 className="size-4" /> Add New Product
               </Button>
@@ -256,9 +258,9 @@ export default function ExplorePlans() {
                 aria-selected={active}
                 onClick={() => setGoal(f.id)}
                 className={cn(
-                  'rounded-full px-4 py-2 text-[13px] font-medium transition-all duration-200',
+                  'rounded-full px-4 py-2 text-xs font-medium transition-all duration-150',
                   active
-                    ? 'bg-navy-900 text-white shadow-sm'
+                    ? 'bg-navy-900 text-white shadow-xs'
                     : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 hover:text-navy-900',
                 )}
               >
@@ -290,7 +292,7 @@ export default function ExplorePlans() {
               key={product.id}
               maxTilt={5}
               className={cn(
-                'animate-slide-up rounded-2xl',
+                'animate-slide-up rounded-xl',
                 idx === 0 && 'stagger-1',
                 idx === 1 && 'stagger-2',
                 idx === 2 && 'stagger-3',
@@ -299,7 +301,7 @@ export default function ExplorePlans() {
             >
               <article
                 className={cn(
-                  'glass-panel flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/90 transition-colors duration-200',
+                  'glass-panel flex h-full flex-col overflow-hidden rounded-xl border border-slate-200/90 transition-colors duration-200',
                   style.border,
                 )}
               >
@@ -345,7 +347,7 @@ export default function ExplorePlans() {
                           }}
                           title="Remove custom registered product"
                           aria-label={`Remove ${product.name}`}
-                          className="inline-flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-white/80 text-slate-400 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                          className="inline-flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-white/80 text-slate-400 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600"
                         >
                           <Trash2 className="size-3.5" />
                         </button>
@@ -354,7 +356,7 @@ export default function ExplorePlans() {
                   </div>
 
                   {/* Single Clean Plain-English Sentence */}
-                  <p className="text-[14px] leading-relaxed text-slate-600">{meta.summary}</p>
+                  <p className="text-sm leading-relaxed text-slate-600">{meta.summary}</p>
 
                   {/* Single Signature Stat Bar + 2 Short Perks */}
                   <div className={cn('flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3', style.stat)}>
@@ -375,7 +377,7 @@ export default function ExplorePlans() {
                   <div className="mt-auto flex items-center justify-between gap-3 pt-1">
                     <Button
                       onClick={() => navigate(`/plans/${product.id}`)}
-                      className="btn-shine h-10 flex-1 rounded-xl bg-navy-900 font-semibold hover:bg-navy-800 sm:flex-none sm:px-5"
+                      className="btn-shine h-10 flex-1 font-semibold sm:flex-none sm:px-5"
                     >
                       Explore &amp; Simulate <ArrowRight className="size-4" />
                     </Button>
@@ -398,9 +400,9 @@ export default function ExplorePlans() {
 
       {/* ---------- Side-by-Side Comparison (Only expands when user selects plans) ---------- */}
       {comparedProducts.length > 0 && (
-        <section ref={compareRef} className="animate-slide-up scroll-mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-navy-900 px-6 py-4 text-white">
-            <h2 className="flex items-center gap-2 text-sm font-semibold">
+        <section ref={compareRef} className="animate-slide-up scroll-mt-6 overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-navy-900 px-5 py-3.5 text-white">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
               <GitCompareArrows className="size-4 text-sky-300" />
               Plan Comparison ({comparedProducts.length})
             </h2>
@@ -427,7 +429,7 @@ export default function ExplorePlans() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[680px] border-collapse text-[13px]">
+            <table className="w-full min-w-[680px] border-collapse text-sm">
               <thead>
                 <tr className="border-b bg-slate-50">
                   <th className="w-40 px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">

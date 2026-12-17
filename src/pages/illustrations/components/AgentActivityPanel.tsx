@@ -89,7 +89,7 @@ export function AgentActivityPanel({ events, connected, open, onToggle, onAsk, c
       <button
         type="button"
         onClick={onToggle}
-        className="sticky top-5 flex shrink-0 flex-col items-center gap-2 self-start rounded-lg border border-slate-200 bg-white px-2 py-3 text-xs font-medium text-slate-600 hover:bg-slate-50"
+        className="sticky top-5 hidden shrink-0 flex-col items-center gap-2 self-start rounded-xl border border-slate-200/90 bg-white px-2.5 py-3 text-xs font-medium text-slate-600 shadow-xs transition-colors hover:bg-slate-50 hover:text-navy-900 xl:flex"
         aria-label="Open agent activity panel"
       >
         <PanelRightOpen className="size-4" />
@@ -120,7 +120,7 @@ export function AgentActivityPanel({ events, connected, open, onToggle, onAsk, c
   return (
     <aside
       aria-label="Agent activity"
-      className="sticky top-5 flex max-h-[calc(100vh-7.5rem)] w-[340px] shrink-0 flex-col self-start rounded-lg border border-slate-200 bg-white"
+      className="flex max-h-[calc(100vh-7.5rem)] w-full shrink-0 flex-col self-start overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-xs xl:sticky xl:top-5 xl:w-[340px]"
     >
       <header className="flex items-center justify-between gap-2 border-b px-3 py-2.5">
         <div className="flex items-center gap-2">
@@ -157,7 +157,7 @@ export function AgentActivityPanel({ events, connected, open, onToggle, onAsk, c
           <section aria-label="Questions" className="space-y-2 px-3 py-3">
             {qa.map((m, i) => (
               <div key={i} className="space-y-1 text-[13px]">
-                <p className="ml-auto w-fit max-w-[90%] rounded-lg bg-navy-800 px-2.5 py-1.5 text-white">{m.q}</p>
+                <p className="ml-auto w-fit max-w-[90%] rounded-lg bg-navy-900 px-2.5 py-1.5 text-white">{m.q}</p>
                 <p className="w-fit max-w-[95%] rounded-lg bg-slate-100 px-2.5 py-1.5 text-slate-800">{m.a}</p>
               </div>
             ))}
@@ -172,7 +172,7 @@ export function AgentActivityPanel({ events, connected, open, onToggle, onAsk, c
           disabled={!canAsk}
           placeholder={canAsk ? 'Ask the underwriter agent…' : 'Start a case to ask questions'}
           aria-label="Ask the underwriter agent"
-          className="h-9 min-w-0 flex-1 rounded-md border border-slate-300 px-2.5 text-[13px] disabled:bg-slate-50"
+          className="h-9 min-w-0 flex-1 rounded-lg border border-slate-300 px-2.5 text-xs disabled:bg-slate-50"
         />
         <Button type="submit" size="icon" className="size-9" disabled={!canAsk || asking || !question.trim()} aria-label="Send question">
           <Send />

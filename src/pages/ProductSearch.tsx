@@ -72,7 +72,7 @@ export default function ProductSearch() {
             {p.name}
           </button>
           {p.featured && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-cyan-200 bg-cyan-50 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-800">
+            <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-800">
               <Sparkles className="size-2.5" /> Flagship
             </span>
           )}
@@ -130,7 +130,7 @@ export default function ProductSearch() {
   return (
     <>
       <PageHeader
-        breadcrumbs={[{ label: 'Home', to: '/dashboard' }, { label: 'Product Search' }]}
+        breadcrumbs={[{ label: 'Home', to: '/explore' }, { label: 'Product Catalogue' }]}
         title="Insurance Products"
         description="Search the product catalogue, open a product configuration, or create a new product from its filing documents."
         actions={

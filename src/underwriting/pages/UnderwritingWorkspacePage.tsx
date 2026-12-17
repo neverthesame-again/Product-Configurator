@@ -353,10 +353,10 @@ export default function UnderwritingWorkspacePage() {
         </div>
       </div>
 
-      {/* Synthetic Demo Environment Footer */}
-      <footer className="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-center text-[11px] text-slate-500">
+      {/* Synthetic Demo Environment Notice */}
+      <div className="rounded-xl border border-slate-200/90 bg-white px-4 py-2.5 text-center text-xs text-slate-500 shadow-xs">
         {app.synthetic_data_notice} Straight-through automated underwriting with instant approval and counter-offer evaluation.
-      </footer>
+      </div>
 
       {/* Agent Execution Inspector Drawer */}
       <AgentExecutionDetails

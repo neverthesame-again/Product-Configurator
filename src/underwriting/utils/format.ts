@@ -43,9 +43,9 @@ export function statusColorClasses(status: StepStatus | string): {
     case 'IN_PROGRESS':
     case 'DOWNLOADING':
       return {
-        dot: 'bg-blue-600 text-white',
-        badge: 'bg-blue-50 text-blue-700 border-blue-200',
-        text: 'text-blue-700',
+        dot: 'bg-sky-600 text-white',
+        badge: 'bg-sky-50 text-sky-800 border-sky-200',
+        text: 'text-sky-700',
         label: 'In Progress',
       }
     case 'FAILED':

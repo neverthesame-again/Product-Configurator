@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   Bell,
   Calculator,
@@ -60,23 +60,23 @@ function AppHeader({ onMenu, moduleName }: { onMenu: () => void; moduleName: str
   const [query, setQuery] = React.useState('')
 
   return (
-    <header className="relative z-30 flex h-14 shrink-0 items-center justify-between gap-4 bg-[#0b152a] px-3 text-white shadow-sm sm:px-5">
+    <header className="relative z-30 flex h-14 shrink-0 items-center justify-between gap-4 bg-navy-950 px-3 text-white shadow-sm sm:px-5">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-sky-400/35 to-transparent"
       />
       <div className="flex min-w-0 items-center gap-3">
-        <button className={headerIconBtn} onClick={onMenu} aria-label="Toggle navigation">
+        <button type="button" className={headerIconBtn} onClick={onMenu} aria-label="Toggle navigation menu">
           <Menu className="size-5" />
         </button>
-        <NavLink to="/explore" className="group flex min-w-0 items-center gap-2.5">
+        <NavLink to="/explore" className="group flex min-w-0 items-center gap-2.5 rounded-lg py-0.5">
           <CoverNovaLogo size={32} className="transition-transform duration-200 group-hover:scale-105" />
-          <span className="text-[16px] font-bold tracking-tight text-white">
+          <span className="text-base font-bold tracking-tight text-white">
             Cover<span className="text-sky-300">Nova</span>
           </span>
         </NavLink>
         <span className="hidden h-4 w-px bg-white/15 lg:block" aria-hidden />
-        <span className="hidden truncate text-[13px] text-slate-300 lg:block">{moduleName}</span>
+        <span className="hidden truncate text-xs font-medium text-slate-300 lg:block">{moduleName}</span>
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5">
@@ -88,18 +88,19 @@ function AppHeader({ onMenu, moduleName }: { onMenu: () => void; moduleName: str
             navigate(`/products?q=${encodeURIComponent(query.trim())}`)
           }}
         >
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search plans or UIN..."
-            aria-label="Global search"
-            className="h-9 w-52 rounded-full border border-white/12 bg-white/8 pl-9 pr-3.5 text-[13px] text-white placeholder:text-slate-400 transition-all focus:w-64 focus:border-sky-400/50 focus:bg-white/12"
+            aria-label="Search insurance products or UIN"
+            className="h-9 w-52 rounded-full border border-white/15 bg-white/10 pl-9 pr-3.5 text-xs text-white placeholder:text-slate-300/80 transition-all focus:w-64 focus:border-sky-400/60 focus:bg-white/15"
           />
         </form>
         <button
+          type="button"
           className={headerIconBtn}
-          aria-label="Create new product"
+          aria-label="Add new product"
           title="Add new product"
           onClick={() => {
             startNewProduct()
@@ -111,7 +112,7 @@ function AppHeader({ onMenu, moduleName }: { onMenu: () => void; moduleName: str
         <DropdownMenu>
           <DropdownMenuTrigger className={headerIconBtn} aria-label="Notifications">
             <Bell className="size-[18px]" />
-            <span className="absolute right-2 top-2 size-1.5 rounded-full bg-sky-400" />
+            <span className="absolute right-2 top-2 size-1.5 rounded-full bg-sky-400" aria-hidden />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-80">
             <DropdownMenuLabel>Updates</DropdownMenuLabel>
@@ -129,10 +130,10 @@ function AppHeader({ onMenu, moduleName }: { onMenu: () => void; moduleName: str
         </DropdownMenu>
         <DropdownMenu>
           <DropdownMenuTrigger className="ml-1 flex items-center gap-2 rounded-full py-1 pl-1 pr-2.5 transition-colors hover:bg-white/10" aria-label="User menu">
-            <span className="flex size-7 items-center justify-center rounded-full bg-gradient-to-br from-sky-500 to-indigo-600 text-[11px] font-semibold">
+            <span className="flex size-7 items-center justify-center rounded-full bg-gradient-to-br from-sky-500 to-navy-700 text-xs font-semibold text-white">
               VK
             </span>
-            <span className="hidden text-[13px] font-medium text-slate-100 lg:block">Vishnu</span>
+            <span className="hidden text-xs font-medium text-slate-100 lg:block">Vishnu</span>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>Vishnu Kosuru · Product Manager</DropdownMenuLabel>
@@ -167,7 +168,7 @@ function NavGroup({
   return (
     <div className="space-y-0.5">
       {!collapsed && (
-        <p className="px-2.5 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+        <p className="px-2.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
           {title}
         </p>
       )}
@@ -179,12 +180,12 @@ function NavGroup({
           title={collapsed ? item.label : undefined}
           className={({ isActive }) =>
             cn(
-              'group flex h-9 items-center gap-3 rounded-lg px-2.5 text-[13px] font-medium text-slate-600 transition-colors hover:bg-slate-100/80 hover:text-navy-900',
-              isActive && 'bg-navy-50 text-navy-900 font-semibold shadow-[inset_3px_0_0_var(--color-navy-800)] hover:bg-navy-50',
+              'group flex h-9 items-center gap-3 rounded-lg px-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100/90 hover:text-navy-900',
+              isActive && 'bg-navy-50 font-semibold text-navy-900 shadow-[inset_3px_0_0_var(--color-navy-900)] hover:bg-navy-50',
             )
           }
         >
-          <item.icon className="size-[17px] shrink-0" />
+          <item.icon className="size-[17px] shrink-0" aria-hidden />
           <span className={cn('truncate', collapsed && 'lg:hidden')}>{item.label}</span>
         </NavLink>
       ))}
@@ -195,22 +196,51 @@ function NavGroup({
 function SidebarNavigation({ collapsed, mobileOpen, onNavigate }: { collapsed: boolean; mobileOpen: boolean; onNavigate: () => void }) {
   return (
     <>
-      {mobileOpen && <div className="fixed inset-0 top-14 z-20 bg-navy-950/40 backdrop-blur-[1px] lg:hidden" onClick={onNavigate} aria-hidden />}
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 top-14 z-20 bg-navy-950/45 backdrop-blur-[1px] lg:hidden"
+          onClick={onNavigate}
+          aria-hidden
+        />
+      )}
       <aside
+        aria-label="Sidebar navigation"
         className={cn(
-          'z-20 flex shrink-0 flex-col border-r border-slate-200/80 bg-white/90 backdrop-blur-md transition-[width] duration-200',
-          'max-lg:fixed max-lg:bottom-0 max-lg:left-0 max-lg:top-14 max-lg:w-60 max-lg:shadow-xl',
+          'z-20 flex shrink-0 flex-col border-r border-slate-200 bg-white/95 backdrop-blur-md transition-[width] duration-200',
+          'max-lg:fixed max-lg:bottom-0 max-lg:left-0 max-lg:top-14 max-lg:w-64 max-lg:shadow-xl',
           mobileOpen ? 'max-lg:flex' : 'max-lg:hidden',
           collapsed ? 'lg:w-14' : 'lg:w-60',
         )}
       >
         <nav aria-label="Primary" className="flex flex-1 flex-col gap-3 overflow-y-auto p-2.5">
-          <NavGroup title="For Customers" items={CUSTOMER_NAV} collapsed={collapsed} onNavigate={onNavigate} />
-          <div className="mx-2 border-t border-slate-100" />
+          <NavGroup title="Customer Portal" items={CUSTOMER_NAV} collapsed={collapsed} onNavigate={onNavigate} />
+          <div className="mx-2 border-t border-slate-200/80" />
           <NavGroup title="Product Studio" items={STUDIO_NAV} collapsed={collapsed} onNavigate={onNavigate} />
         </nav>
       </aside>
     </>
+  )
+}
+
+function AppFooter() {
+  return (
+    <footer className="mt-auto border-t border-slate-200/90 bg-white/80 backdrop-blur-xs">
+      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-3 px-4 py-4 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+        <div className="flex items-center gap-2.5">
+          <CoverNovaLogo size={20} />
+          <span className="font-semibold text-navy-900">CoverNova</span>
+          <span className="text-slate-300" aria-hidden>|</span>
+          <span>IRDAI-aligned Insurance Portal &amp; Agentic Studio</span>
+        </div>
+        <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <Link to="/explore" className="transition-colors hover:text-navy-900">Explore Plans</Link>
+          <Link to="/advisor" className="transition-colors hover:text-navy-900">Buyer Advisor</Link>
+          <Link to="/illustrations" className="transition-colors hover:text-navy-900">Illustrations</Link>
+          <Link to="/dashboard" className="transition-colors hover:text-navy-900">Product Studio</Link>
+          <Link to="/settings" className="transition-colors hover:text-navy-900">Settings</Link>
+        </nav>
+      </div>
+    </footer>
   )
 }
 
@@ -226,20 +256,29 @@ export function AppShell() {
 
   const moduleName = location.pathname.startsWith('/plans/')
     ? 'Plan Simulator'
-    : (ALL_NAV.find((n) => location.pathname.startsWith(n.to))?.label ?? 'CoverNova')
+    : location.pathname.includes('/proposal')
+      ? 'Agentic Underwriting'
+      : (ALL_NAV.find((n) => location.pathname.startsWith(n.to))?.label ?? 'CoverNova')
 
   return (
     <div className="flex h-full flex-col">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3.5 focus:py-2 focus:text-xs focus:font-semibold focus:text-navy-900 focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
       <AppHeader
         moduleName={moduleName}
         onMenu={() => (window.innerWidth < 1024 ? setMobileOpen((o) => !o) : setCollapsed((c) => !c))}
       />
       <div className="flex min-h-0 flex-1">
         <SidebarNavigation collapsed={collapsed} mobileOpen={mobileOpen} onNavigate={() => setMobileOpen(false)} />
-        <main ref={mainRef} className="min-w-0 flex-1 overflow-y-auto">
-          <div key={location.pathname} className="animate-fade-in mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 py-6 sm:px-7">
+        <main id="main-content" ref={mainRef} className="flex min-w-0 flex-1 flex-col overflow-y-auto">
+          <div key={location.pathname} className="animate-fade-in mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-6 px-4 py-6 sm:px-7">
             <Outlet />
           </div>
+          <AppFooter />
         </main>
       </div>
     </div>

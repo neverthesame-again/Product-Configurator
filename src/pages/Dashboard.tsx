@@ -42,7 +42,7 @@ export default function Dashboard() {
   return (
     <>
       <PageHeader
-        breadcrumbs={[{ label: 'Home' }, { label: 'Dashboard' }]}
+        breadcrumbs={[{ label: 'Home', to: '/explore' }, { label: 'Dashboard' }]}
         title="Dashboard"
         description="Portfolio overview, configuration pipeline and recent AI extraction activity."
         actions={
@@ -80,20 +80,20 @@ export default function Dashboard() {
                     <RotatingPlanOrb accent={meta.accent} size="sm" />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1.5">
-                        <span className="inline-flex items-center gap-1 truncate text-[11px] font-semibold text-navy-700">
-                          <Sparkles className="size-3 shrink-0 text-blue-600" /> {meta.badge}
+                        <span className="inline-flex items-center gap-1 truncate text-xs font-semibold text-navy-800">
+                          <Sparkles className="size-3 shrink-0 text-sky-600" /> {meta.badge}
                         </span>
-                        <span className="shrink-0 font-mono text-[10px] text-slate-500">{fp.uin}</span>
+                        <span className="shrink-0 font-mono text-[11px] text-slate-500">{fp.uin}</span>
                       </div>
                       <p className="mt-1 text-sm font-bold text-navy-900">{fp.name}</p>
                       <p className="mt-0.5 text-xs text-slate-600">{meta.keyMetricLabel}: <strong>{meta.keyMetricValue}</strong></p>
                     </div>
                   </div>
                   <div className="mt-3.5 flex gap-1.5">
-                    <Button size="sm" className="btn-shine flex-1 rounded-lg" onClick={() => navigate(`/plans/${fp.id}`)}>
+                    <Button size="sm" className="btn-shine flex-1" onClick={() => navigate(`/plans/${fp.id}`)}>
                       <Calculator className="size-3.5" /> Simulate
                     </Button>
-                    <Button size="sm" variant="outline" className="rounded-lg bg-white" onClick={() => { openProduct(fp); navigate('/workflow/configuration/basic') }}>
+                    <Button size="sm" variant="outline" className="bg-white" onClick={() => { openProduct(fp); navigate('/workflow/configuration/basic') }}>
                       Studio
                     </Button>
                   </div>

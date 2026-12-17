@@ -8,10 +8,10 @@ interface Props {
 }
 
 const STATUS_BADGE: Record<string, string> = {
-  OPTIMAL: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  MODERATE: 'bg-blue-50 text-blue-700 border-blue-200',
-  ELEVATED: 'bg-amber-50 text-amber-800 border-amber-200',
-  ALERT: 'bg-red-50 text-red-700 border-red-200',
+  OPTIMAL: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  MODERATE: 'bg-sky-50 text-sky-800 border-sky-200',
+  ELEVATED: 'bg-amber-50 text-amber-900 border-amber-200',
+  ALERT: 'bg-red-50 text-red-800 border-red-200',
 }
 
 export function UnderwritingIndicators({ indicators }: Props) {
@@ -21,7 +21,7 @@ export function UnderwritingIndicators({ indicators }: Props) {
     <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-1.5">
-          <Calculator className="size-4 text-blue-600" />
+          <Calculator className="size-4 text-sky-600" />
           <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
             Underwriting Indicators
           </h3>
@@ -51,10 +51,10 @@ export function UnderwritingIndicators({ indicators }: Props) {
                 >
                   <div className="min-w-0">
                     <p className="truncate text-xs font-medium text-slate-700">{m.label}</p>
-                    <p className="font-mono text-sm font-bold text-navy-950">{m.formatted_value}</p>
+                    <p className="font-mono text-sm font-bold text-navy-900">{m.formatted_value}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
-                    <span className={cn('rounded border px-1.5 py-0.5 text-[10px] font-semibold', STATUS_BADGE[m.status] ?? STATUS_BADGE.MODERATE)}>
+                    <span className={cn('rounded-full border px-2 py-0.5 text-[11px] font-semibold', STATUS_BADGE[m.status] ?? STATUS_BADGE.MODERATE)}>
                       {m.status}
                     </span>
                     {isOpen ? <ChevronUp className="size-3.5 text-slate-400" /> : <ChevronDown className="size-3.5 text-slate-400" />}

@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { CheckCircle2, Lock, UserCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Input, NativeSelect, Textarea } from '@/components/ui/form'
 import type { HumanReviewRecord, UserRole } from '../types/underwriting'
 import { formatINR, formatTimestamp } from '../utils/format'
 
@@ -85,7 +86,7 @@ export function HumanReviewPanel({ activeRole, reviews, busy, onSwitchToUnderwri
               You are signed in as <strong>Customer</strong>. Switch to the <strong>Human Underwriter</strong> demo role to exercise final sign-off authority.
             </span>
           </div>
-          <Button size="sm" onClick={onSwitchToUnderwriter} className="bg-navy-900 text-white hover:bg-navy-800">
+          <Button size="sm" onClick={onSwitchToUnderwriter}>
             Switch to Underwriter Role
           </Button>
         </div>
@@ -93,57 +94,57 @@ export function HumanReviewPanel({ activeRole, reviews, busy, onSwitchToUnderwri
         <form onSubmit={handleSubmit} className="mt-4 space-y-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="hr-decision" className="block text-xs font-semibold text-navy-950">
+              <label htmlFor="hr-decision" className="block text-xs font-semibold text-navy-900">
                 Underwriter Disposition
               </label>
-              <select
+              <NativeSelect
                 id="hr-decision"
                 value={decision}
                 onChange={(e) => setDecision(e.target.value as typeof decision)}
-                className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium"
+                className="mt-1 text-xs font-medium"
               >
                 <option value="APPROVE_FOR_ISSUE">Approve for Policy Issuance</option>
                 <option value="REQUEST_ADDITIONAL_INFO">Request Additional Information</option>
                 <option value="COUNTER_OFFER">Issue Counter-Offer</option>
                 <option value="DECLINE">Decline Proposal</option>
-              </select>
+              </NativeSelect>
             </div>
 
             {decision === 'COUNTER_OFFER' && (
               <div>
-                <label htmlFor="hr-sa" className="block text-xs font-semibold text-navy-950">
+                <label htmlFor="hr-sa" className="block text-xs font-semibold text-navy-900">
                   Counter-Offer Sum Assured (₹)
                 </label>
-                <input
+                <Input
                   id="hr-sa"
                   type="number"
                   min={100000}
                   value={counterOfferSA}
                   onChange={(e) => setCounterOfferSA(e.target.value)}
                   placeholder="e.g. 15000000"
-                  className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs"
+                  className="mt-1 text-xs"
                 />
               </div>
             )}
           </div>
 
           <div>
-            <label htmlFor="hr-rationale" className="block text-xs font-semibold text-navy-950">
+            <label htmlFor="hr-rationale" className="block text-xs font-semibold text-navy-900">
               Underwriter Rationale (Audited)
             </label>
-            <textarea
+            <Textarea
               id="hr-rationale"
               rows={3}
               required
               minLength={5}
               value={rationale}
               onChange={(e) => setRationale(e.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 bg-white p-2.5 text-xs"
+              className="mt-1 text-xs"
             />
           </div>
 
           <div className="flex justify-end">
-            <Button type="submit" disabled={busy} className="bg-emerald-700 text-white hover:bg-emerald-800">
+            <Button type="submit" variant="success" disabled={busy}>
               {busy ? 'Recording Decision…' : 'Record Authorized Human Decision'}
             </Button>
           </div>

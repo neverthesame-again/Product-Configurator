@@ -57,26 +57,26 @@ function StepSection({ id, n, title, description, locked, done, children }: {
       id={id}
       aria-labelledby={`${id}-title`}
       aria-disabled={locked || undefined}
-      className={cn('scroll-mt-5 rounded-lg border bg-white', locked ? 'border-dashed border-slate-300 bg-slate-50/70' : 'border-slate-200')}
+      className={cn('scroll-mt-5 overflow-hidden rounded-xl border bg-white shadow-xs', locked ? 'border-dashed border-slate-300 bg-slate-50/70' : 'border-slate-200/90')}
     >
-      <header className="flex items-center gap-3 px-5 py-3.5">
+      <header className="flex items-center gap-3 px-5 py-4">
         <span
           className={cn(
             'flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
-            done ? 'bg-emerald-600 text-white' : locked ? 'bg-slate-200 text-slate-500' : 'bg-navy-800 text-white',
+            done ? 'bg-emerald-600 text-white' : locked ? 'bg-slate-200 text-slate-500' : 'bg-navy-900 text-white',
           )}
           aria-hidden
         >
           {done ? <Check className="size-4" /> : locked ? <Lock className="size-3.5" /> : n}
         </span>
         <div className="min-w-0 flex-1">
-          <h2 id={`${id}-title`} className={cn('text-[15px] font-semibold', locked ? 'text-slate-500' : 'text-navy-900')}>
+          <h2 id={`${id}-title`} className={cn('text-base font-semibold', locked ? 'text-slate-500' : 'text-navy-900')}>
             {title}
           </h2>
-          <p className="text-[13px] text-slate-500">{locked ? 'Complete the previous step to unlock.' : description}</p>
+          <p className="text-xs text-slate-500">{locked ? 'Complete the previous step to unlock.' : description}</p>
         </div>
       </header>
-      {!locked && <div className="border-t px-5 py-5">{children}</div>}
+      {!locked && <div className="border-t border-slate-200 px-5 py-5">{children}</div>}
     </section>
   )
 }
@@ -269,7 +269,7 @@ export default function IllustrationsPage() {
   return (
     <>
       <PageHeader
-        breadcrumbs={[{ label: 'Home', to: '/dashboard' }, { label: 'Illustrations' }]}
+        breadcrumbs={[{ label: 'Home', to: '/explore' }, { label: 'Illustrations' }]}
         title="Illustrations"
         description="Agentic underwriting illustration: verify identity, recommend a product, assess medical and financial risk, and calculate your premium. Every agent decision is visible on the right."
         actions={
@@ -297,7 +297,7 @@ export default function IllustrationsPage() {
 
       <Stepper states={states} reachable={reachable} onJump={jump} />
 
-      <div className="flex items-start gap-5">
+      <div className="flex flex-col items-stretch gap-5 xl:flex-row xl:items-start">
         <div className="min-w-0 flex-1 space-y-5">
           {/* 1-3 Identity */}
           <StepSection id="sec-identity" n="1" title="Identity" description="Enter the Aadhaar number, then confirm with the OTP to verify the eKYC profile." locked={false} done={!!state.profile}>

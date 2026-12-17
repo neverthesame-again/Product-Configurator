@@ -88,7 +88,7 @@ export function AadhaarInput({
 
       {/* The OTP step appears as soon as an OTP has been sent */}
       {sent && !verified && (
-        <div className="space-y-2.5 rounded-lg border border-blue-200 bg-blue-50/50 p-3.5 animate-fade-in">
+        <div className="animate-fade-in space-y-2.5 rounded-xl border border-sky-200 bg-sky-50/60 p-4">
           <FormField
             label={`Enter the ${OTP_LENGTH}-digit OTP`}
             htmlFor="otp"

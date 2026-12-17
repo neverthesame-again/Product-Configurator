@@ -65,8 +65,8 @@ export function DocumentRepository() {
   return (
     <>
       <PageHeader
-        breadcrumbs={[{ label: 'Home', to: '/dashboard' }, { label: 'Document Repository' }]}
-        title="Document Repository"
+        breadcrumbs={[{ label: 'Home', to: '/explore' }, { label: 'Document Vault' }]}
+        title="Document Vault"
         description="All documents uploaded for AI extraction, across products."
         actions={
           <Button onClick={() => { startNewProduct(); navigate('/workflow/upload') }}>
@@ -138,7 +138,7 @@ export function Approvals() {
   return (
     <>
       <PageHeader
-        breadcrumbs={[{ label: 'Home', to: '/dashboard' }, { label: 'Approvals' }]}
+        breadcrumbs={[{ label: 'Home', to: '/explore' }, { label: 'Approvals' }]}
         title="Approvals"
         description="Product configurations submitted for approval and their decisions."
       />
@@ -192,7 +192,7 @@ export function SettingsPage() {
   return (
     <>
       <PageHeader
-        breadcrumbs={[{ label: 'Home', to: '/dashboard' }, { label: 'Settings' }]}
+        breadcrumbs={[{ label: 'Home', to: '/explore' }, { label: 'Settings' }]}
         title="Settings"
         description="Workspace preferences for extraction, validation and approvals."
         actions={

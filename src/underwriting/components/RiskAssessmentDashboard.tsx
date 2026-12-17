@@ -2,6 +2,7 @@ import * as React from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { AlertTriangle, CheckCircle2, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { CHART_COLORS } from '@/lib/designTokens'
 import type { RiskAssessmentData } from '../types/underwriting'
 import { statusColorClasses } from '../utils/format'
 
@@ -11,8 +12,8 @@ interface Props {
 
 const TIER_STYLES: Record<string, string> = {
   LOW: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  MODERATE: 'bg-blue-50 text-blue-800 border-blue-200',
-  HIGH: 'bg-amber-50 text-amber-800 border-amber-200',
+  MODERATE: 'bg-sky-50 text-sky-800 border-sky-200',
+  HIGH: 'bg-amber-50 text-amber-900 border-amber-200',
   CRITICAL: 'bg-red-50 text-red-800 border-red-200',
 }
 
@@ -27,14 +28,14 @@ export function RiskAssessmentDashboard({ risk }: Props) {
 
   return (
     <div className="space-y-4">
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+      <section className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2.5">
             <span className="flex size-10 items-center justify-center rounded-lg bg-navy-900 text-white">
               <ShieldCheck className="size-5" />
             </span>
             <div>
-              <h2 className="text-base font-semibold text-navy-950">Agentic Risk Assessment Dashboard</h2>
+              <h2 className="text-base font-semibold text-navy-900">Agentic Risk Assessment Dashboard</h2>
               <p className="text-xs text-slate-500">
                 Deterministic Rule Engine <span className="font-mono">{risk.rule_version}</span> · Narrative strictly separated from rules
               </p>
@@ -42,10 +43,10 @@ export function RiskAssessmentDashboard({ risk }: Props) {
           </div>
 
           <div className="flex items-center gap-2">
-            <span className={cn('rounded-md border px-2.5 py-1 text-xs font-bold', TIER_STYLES[risk.overall_risk_tier])}>
+            <span className={cn('rounded-full border px-2.5 py-1 text-xs font-semibold', TIER_STYLES[risk.overall_risk_tier])}>
               Risk Tier: {risk.overall_risk_tier}
             </span>
-            <span className="rounded-md bg-slate-100 px-2.5 py-1 font-mono text-xs font-bold text-navy-950">
+            <span className="rounded-full bg-slate-100 px-2.5 py-1 font-mono text-xs font-bold text-navy-900">
               Score {risk.risk_score}/100
             </span>
           </div>
@@ -64,15 +65,21 @@ export function RiskAssessmentDashboard({ risk }: Props) {
           <div className="h-48 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={risk.indicators} layout="vertical" margin={{ top: 4, right: 20, left: 20, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 11 }} />
-                <YAxis type="category" dataKey="dimension" width={135} tick={{ fontSize: 11 }} />
+                <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.gridStroke} />
+                <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 11, fill: CHART_COLORS.axisText }} />
+                <YAxis type="category" dataKey="dimension" width={135} tick={{ fontSize: 11, fill: CHART_COLORS.axisText }} />
                 <Tooltip />
                 <Bar dataKey="score" radius={[0, 4, 4, 0]}>
                   {risk.indicators.map((entry) => (
                     <Cell
                       key={entry.dimension}
-                      fill={entry.score >= 80 ? '#059669' : entry.score >= 60 ? '#2563eb' : '#d97706'}
+                      fill={
+                        entry.score >= 80
+                          ? CHART_COLORS.scoreHigh
+                          : entry.score >= 60
+                            ? CHART_COLORS.scoreMedium
+                            : CHART_COLORS.scoreLow
+                      }
                     />
                   ))}
                 </Bar>
@@ -102,14 +109,14 @@ export function RiskAssessmentDashboard({ risk }: Props) {
                   const colors = statusColorClasses(r.status)
                   return (
                     <tr key={r.rule_id}>
-                      <td className="px-3 py-2 font-medium text-navy-950">
-                        {r.name} <span className="font-mono text-[10px] text-slate-400">({r.rule_id})</span>
+                      <td className="px-3 py-2 font-medium text-navy-900">
+                        {r.name} <span className="font-mono text-[11px] text-slate-400">({r.rule_id})</span>
                       </td>
                       <td className="px-3 py-2 text-slate-600">{r.dimension}</td>
                       <td className="px-3 py-2 font-mono font-semibold text-slate-800">{r.observed}</td>
                       <td className="px-3 py-2 font-mono text-slate-500">{r.threshold}</td>
                       <td className="px-3 py-2">
-                        <span className={cn('rounded border px-1.5 py-0.5 text-[10px] font-semibold', colors.badge)}>
+                        <span className={cn('rounded-full border px-2 py-0.5 text-[11px] font-semibold', colors.badge)}>
                           {r.status}
                         </span>
                       </td>

@@ -12,7 +12,7 @@ function Field({ label, children, className }: { label: string; children: React.
 
 export function ProfileSkeleton() {
   return (
-    <div className="animate-pulse space-y-3 rounded-lg border border-slate-200 bg-white p-4" aria-busy="true" aria-label="Loading profile">
+    <div className="animate-pulse space-y-3 rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs" aria-busy="true" aria-label="Loading profile">
       <div className="h-4 w-40 rounded bg-slate-200" />
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
@@ -31,7 +31,7 @@ export function ProfileSkeleton() {
 export function ProfileCard({ profile }: { profile: Profile }) {
   const a = profile.address
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4 animate-fade-in" aria-label="Verified applicant profile">
+    <div className="animate-fade-in rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs" aria-label="Verified applicant profile">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-navy-900">{profile.name}</h3>
       </div>

@@ -48,14 +48,14 @@ export function UnderwritingOutcomePanel({
       <section
         className={cn(
           'overflow-hidden rounded-xl border bg-white shadow-xs',
-          isDeclined ? 'border-rose-200' : 'border-emerald-200',
+          isDeclined ? 'border-red-200' : 'border-emerald-200',
         )}
       >
         <div
           className={cn(
             'flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-white',
             isDeclined
-              ? 'bg-gradient-to-r from-rose-900 via-rose-800 to-red-700'
+              ? 'bg-gradient-to-r from-red-950 via-red-900 to-red-800'
               : counterOffer
                 ? 'bg-gradient-to-r from-emerald-900 via-teal-800 to-amber-700'
                 : 'bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-700',
@@ -64,14 +64,14 @@ export function UnderwritingOutcomePanel({
           <div className="flex items-center gap-3">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25">
               {isDeclined ? (
-                <ShieldAlert className="size-6 text-rose-100" />
+                <ShieldAlert className="size-6 text-red-100" />
               ) : (
                 <ShieldCheck className="size-6 text-emerald-100" />
               )}
             </span>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-bold tracking-tight">
+                <h2 className="text-base font-bold tracking-tight text-white">
                   {isDeclined
                     ? 'Underwriting Declined'
                     : counterOffer
@@ -82,7 +82,7 @@ export function UnderwritingOutcomePanel({
                   <Sparkles className="size-3" /> Automated · No Human Intervention
                 </span>
               </div>
-              <p className={cn('mt-0.5 text-xs', isDeclined ? 'text-rose-100' : 'text-emerald-100')}>
+              <p className={cn('mt-0.5 text-xs', isDeclined ? 'text-red-100' : 'text-emerald-100')}>
                 {productName} · Instant Straight-Through Decision · Confidence {Math.round(recommendation.confidence_score * 100)}%
               </p>
             </div>
@@ -91,11 +91,11 @@ export function UnderwritingOutcomePanel({
           <span
             className={cn(
               'inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold shadow-xs',
-              isDeclined ? 'text-rose-800' : 'text-emerald-800',
+              isDeclined ? 'text-red-800' : 'text-emerald-800',
             )}
           >
             {isDeclined ? (
-              <XCircle className="size-4 text-rose-600" />
+              <XCircle className="size-4 text-red-600" />
             ) : (
               <CheckCircle2 className="size-4 text-emerald-600" />
             )}
@@ -108,12 +108,12 @@ export function UnderwritingOutcomePanel({
           <dl
             className={cn(
               'grid grid-cols-1 gap-3 rounded-xl border p-4 sm:grid-cols-3',
-              isDeclined ? 'border-rose-100 bg-rose-50/50' : 'border-emerald-100 bg-emerald-50/50',
+              isDeclined ? 'border-red-100 bg-red-50/50' : 'border-emerald-100 bg-emerald-50/50',
             )}
           >
             <div>
               <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Decision Status</dt>
-              <dd className={cn('mt-0.5 text-sm font-bold', isDeclined ? 'text-rose-800' : 'text-emerald-800')}>
+              <dd className={cn('mt-0.5 text-sm font-bold', isDeclined ? 'text-red-800' : 'text-emerald-800')}>
                 {isDeclined
                   ? 'Declined — Outside Risk Criteria'
                   : counterOffer
@@ -125,7 +125,7 @@ export function UnderwritingOutcomePanel({
               <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
                 {isDeclined ? 'Requested Sum Assured' : 'Approved Sum Assured'}
               </dt>
-              <dd className="mt-0.5 text-base font-bold tabular-nums text-navy-950">
+              <dd className="mt-0.5 text-base font-bold tabular-nums text-navy-900">
                 {isDeclined ? formatINR(requestedSumAssured) : formatINR(approvedSa)}
               </dd>
             </div>
@@ -133,7 +133,7 @@ export function UnderwritingOutcomePanel({
               <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
                 {isDeclined ? 'Approved Coverage' : 'Approved Annual Premium'}
               </dt>
-              <dd className="mt-0.5 text-base font-bold tabular-nums text-navy-950">
+              <dd className="mt-0.5 text-base font-bold tabular-nums text-navy-900">
                 {isDeclined ? 'Not Issued' : `${formatINR(approvedPrem)} / yr`}
               </dd>
             </div>
@@ -141,10 +141,10 @@ export function UnderwritingOutcomePanel({
 
           <p className="text-xs leading-relaxed text-slate-700">{recommendation.report_summary}</p>
 
-          {/* Counter Offer Block (shown clearly when required; declined notice when outside criteria; otherwise confirms no counter offer needed) */}
+          {/* Counter Offer Block */}
           {isDeclined ? (
-            <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50/70 px-3.5 py-2.5 text-xs text-rose-900">
-              <XCircle className="size-4 shrink-0 text-rose-600" />
+            <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50/70 px-3.5 py-2.5 text-xs text-red-900">
+              <XCircle className="size-4 shrink-0 text-red-600" />
               <span>
                 <strong>Automated Decline:</strong> This proposal exceeds configured underwriting thresholds (HLV / financial or clinical risk appetite). Reduce requested Sum Assured or update disclosures to re-evaluate automatically.
               </span>
@@ -172,15 +172,15 @@ export function UnderwritingOutcomePanel({
                 </div>
                 <div>
                   <span className="block text-[11px] text-amber-800 font-medium">Counter-Offer Cover</span>
-                  <span className="font-bold text-navy-950">{formatINR(counterOffer.offered_sum_assured)}</span>
+                  <span className="font-bold text-navy-900">{formatINR(counterOffer.offered_sum_assured)}</span>
                 </div>
                 <div>
                   <span className="block text-[11px] text-slate-500">Original Premium</span>
                   <span className="font-semibold text-slate-700">{formatINR(counterOffer.original_annual_premium)}/yr</span>
                 </div>
                 <div>
-                  <span className="block text-[11px] text-amber-800 font-medium">Revised Premium</span>
-                  <span className="font-bold text-navy-950">{formatINR(counterOffer.revised_annual_premium)}/yr</span>
+                  <span className="block text-[11px] font-medium text-amber-800">Revised Premium</span>
+                  <span className="font-bold text-navy-900">{formatINR(counterOffer.revised_annual_premium)}/yr</span>
                 </div>
               </div>
 
@@ -220,7 +220,7 @@ export function UnderwritingOutcomePanel({
           {/* Supporting Evidence & Next Steps */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3.5">
-              <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-navy-950">
+              <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-navy-900">
                 <FileCheck2 className="size-3.5 text-emerald-600" /> Verified Evidence (ITR &amp; ABHA)
               </h3>
               <ul className="space-y-2 text-xs text-slate-700">
@@ -233,8 +233,8 @@ export function UnderwritingOutcomePanel({
             </div>
 
             <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3.5">
-              <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-navy-950">
-                <CheckCircle2 className="size-3.5 text-blue-600" /> Issuance Summary
+              <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-navy-900">
+                <CheckCircle2 className="size-3.5 text-sky-600" /> Issuance Summary
               </h3>
               <ul className="list-disc space-y-1.5 pl-4 text-xs text-slate-700">
                 {recommendation.recommended_actions.map((act, idx) => (
@@ -271,7 +271,7 @@ export function UnderwritingOutcomePanel({
                     size="sm"
                     disabled={!proposalConsent}
                     onClick={() => setProposalSent(true)}
-                    className="shrink-0 bg-navy-900 text-white hover:bg-navy-800"
+                    className="shrink-0"
                   >
                     <Mail className="size-3.5" /> Send Me the Proposal
                   </Button>

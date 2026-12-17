@@ -27,8 +27,8 @@ export function ConditionsQuestion({ answer, onAnswer, groups, selected, onToggl
               aria-checked={answer === o.v}
               onClick={() => answer !== o.v && onAnswer(o.v)}
               className={cn(
-                'h-10 min-w-24 rounded-md border px-5 text-sm font-medium',
-                answer === o.v ? 'border-navy-700 bg-navy-800 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
+                'h-10 min-w-24 rounded-lg border px-5 text-sm font-medium transition-colors',
+                answer === o.v ? 'border-navy-900 bg-navy-900 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
               )}
             >
               {o.l}

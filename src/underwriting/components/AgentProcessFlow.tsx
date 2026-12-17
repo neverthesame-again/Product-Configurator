@@ -35,18 +35,18 @@ export function AgentProcessFlow({ title = 'ITR Automated Process Flow', stages 
             <div
               key={stage.key}
               className={cn(
-                'relative flex flex-col justify-between rounded-lg border p-2 transition-colors',
+                'relative flex flex-col justify-between rounded-lg border p-2.5 transition-colors',
                 isDone
                   ? 'border-emerald-200 bg-emerald-50/70'
                   : isActive
-                    ? 'border-blue-300 bg-blue-50/80 ring-1 ring-blue-200'
+                    ? 'border-sky-300 bg-sky-50/80 ring-1 ring-sky-200'
                     : isFailed
                       ? 'border-red-200 bg-red-50/70'
                       : 'border-slate-200 bg-slate-50/60',
               )}
             >
               <div className="flex items-center justify-between gap-1">
-                <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
                   Step {idx + 1}
                 </span>
                 <span
@@ -55,7 +55,7 @@ export function AgentProcessFlow({ title = 'ITR Automated Process Flow', stages 
                     isDone
                       ? 'bg-emerald-600 text-white'
                       : isActive
-                        ? 'bg-blue-600 text-white'
+                        ? 'bg-sky-600 text-white'
                         : isFailed
                           ? 'bg-red-600 text-white'
                           : 'bg-slate-200 text-slate-500',
@@ -74,8 +74,8 @@ export function AgentProcessFlow({ title = 'ITR Automated Process Flow', stages 
               </div>
               <p
                 className={cn(
-                  'mt-2 text-[10.5px] font-semibold leading-tight',
-                  isDone ? 'text-emerald-950' : isActive ? 'text-blue-950' : isFailed ? 'text-red-900' : 'text-slate-600',
+                  'mt-2 text-[11px] font-semibold leading-snug',
+                  isDone ? 'text-emerald-950' : isActive ? 'text-sky-950' : isFailed ? 'text-red-900' : 'text-slate-600',
                 )}
               >
                 {stage.label}

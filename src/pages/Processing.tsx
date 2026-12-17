@@ -195,8 +195,8 @@ export default function Processing() {
                   <li
                     key={step.id}
                     className={cn(
-                      'grid grid-cols-[auto_1fr_auto] items-center gap-x-3.5 gap-y-1.5 border-b px-5 py-3.5 last:border-0',
-                      step.status === 'running' && 'bg-blue-50/50',
+                      'grid grid-cols-[auto_1fr_auto] items-center gap-x-3.5 gap-y-1.5 border-b border-slate-200/80 px-5 py-3.5 last:border-0',
+                      step.status === 'running' && 'bg-sky-50/50',
                     )}
                   >
                     <span
@@ -204,8 +204,8 @@ export default function Processing() {
                         'flex size-7 items-center justify-center rounded-full border text-xs font-semibold',
                         step.status === 'done' && 'border-emerald-600 bg-emerald-600 text-white',
                         step.status === 'warning' && 'border-amber-500 bg-amber-500 text-white',
-                        step.status === 'error' && 'border-rose-600 bg-rose-600 text-white',
-                        step.status === 'running' && 'border-blue-600 bg-white text-blue-600',
+                        step.status === 'error' && 'border-red-600 bg-red-600 text-white',
+                        step.status === 'running' && 'border-sky-600 bg-white text-sky-600',
                         step.status === 'pending' && 'border-slate-300 bg-white text-slate-400',
                       )}
                     >
@@ -255,7 +255,7 @@ export default function Processing() {
                   <ShieldCheck className="size-3.5" /> {Math.round(preview.confidence * 100)}% confidence
                 </span>
               ) : isRunning ? (
-                <span className="inline-flex items-center gap-1 text-xs text-blue-700">
+                <span className="inline-flex items-center gap-1 text-xs text-sky-700">
                   <LoaderCircle className="size-3.5 animate-spin" /> Reading…
                 </span>
               ) : null
@@ -280,7 +280,7 @@ export default function Processing() {
                       </span>
                     )}
                     {preview.type && (
-                      <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-800">
+                      <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-800">
                         {preview.type}
                       </span>
                     )}
@@ -299,16 +299,16 @@ export default function Processing() {
                 {(preview.keyMetricValue || preview.samplePremium) && (
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     {preview.keyMetricValue && (
-                      <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-3">
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-indigo-700">
+                      <div className="rounded-xl border border-navy-200/80 bg-navy-50/60 p-3">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-navy-700">
                           {preview.keyMetricLabel || 'Highlight'}
                         </p>
-                        <p className="mt-0.5 text-sm font-bold text-indigo-950">{preview.keyMetricValue}</p>
+                        <p className="mt-0.5 text-sm font-bold text-navy-900">{preview.keyMetricValue}</p>
                       </div>
                     )}
                     {preview.samplePremium && (
-                      <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-3">
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
+                      <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/60 p-3">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700">
                           Sample Quote ({preview.samplePremium.ratingBasis})
                         </p>
                         <p className="mt-0.5 text-sm font-bold text-emerald-950">
@@ -404,7 +404,7 @@ export default function Processing() {
 
       {/* Collapsible Activity Log */}
       {agentRun.log.length > 0 && (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-xs">
           <button
             type="button"
             onClick={() => setLogOpen((v) => !v)}
@@ -431,7 +431,7 @@ export default function Processing() {
                       'flex-1',
                       entry.tone === 'success' && 'text-emerald-800',
                       entry.tone === 'warning' && 'text-amber-800',
-                      entry.tone === 'error' && 'text-rose-700',
+                      entry.tone === 'error' && 'text-red-700',
                       entry.tone === 'info' && 'text-slate-700',
                     )}
                   >

@@ -30,6 +30,7 @@ import { useStore } from '@/store'
 import { cn, uid } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/form'
+import { PageHeader } from '@/components/page'
 
 const PRODUCT_SIMULATOR_ROUTE: Record<string, string> = {
   'aviva-shield-premium': '/plans/aviva-life-shield-premium',
@@ -209,56 +210,50 @@ export default function InsuranceAdvisor() {
   const simulatorHref = activeProduct.simulatorRoute ?? PRODUCT_SIMULATOR_ROUTE[activeProduct.id] ?? '/explore'
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4">
-      {/* Minimal 1-Line Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
-        <div className="flex items-center gap-2.5">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-navy-800 text-white">
-            <Sparkles className="size-4" />
-          </span>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-sm font-semibold text-navy-900 sm:text-base">Insurance Advisor</h1>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-200">
-                <span className="size-1.5 rounded-full bg-emerald-500" />
-                {advisorMode === 'live' ? 'Advisor Live' : 'Instant Guide'}
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        breadcrumbs={[{ label: 'Home', to: '/explore' }, { label: 'Guided Buyer Advisor' }]}
+        title="Guided Buyer Advisor"
+        description={`Friendly plain-English guidance across all ${allSpecs.length} registered plans · Zero proofs needed until quote stage.`}
+        status={
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-medium text-emerald-800">
+              <span className="size-1.5 rounded-full bg-emerald-600" aria-hidden />
+              {advisorMode === 'live' ? 'Advisor Live' : 'Instant Guide'}
+            </span>
+            {extraSpecs.length > 0 && (
+              <span className="inline-flex h-6 items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 text-xs font-medium text-sky-800">
+                <Sparkles className="size-3" aria-hidden />+{extraSpecs.length} newly uploaded {extraSpecs.length === 1 ? 'plan' : 'plans'} synced
               </span>
-              {extraSpecs.length > 0 && (
-                <span className="hidden rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-800 ring-1 ring-sky-200 sm:inline-flex">
-                  +{extraSpecs.length} newly uploaded {extraSpecs.length === 1 ? 'plan' : 'plans'} synced
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-slate-500">
-              Friendly plain-English guidance across all {allSpecs.length} registered plans · Zero proofs needed until quote stage
-            </p>
+            )}
           </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {!showRecommender && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => sendMessage('Show my best plan match now')}
-            >
-              Skip to Match
+        }
+        actions={
+          <>
+            {!showRecommender && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => sendMessage('Show my best plan match now')}
+              >
+                Skip to Match
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={handleReset} title="Start new chat">
+              <RotateCcw /> Reset
             </Button>
-          )}
-          <Button variant="outline" size="sm" onClick={handleReset} title="Start new chat">
-            <RotateCcw /> Reset
-          </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* Clean Split Grid */}
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         {/* Main Chat Column (8 cols) */}
-        <section className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs lg:col-span-8">
+        <section className="flex flex-col overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-xs lg:col-span-8">
           {/* Thin 3-Step Progress Bar */}
           <div className="h-1 w-full bg-slate-100">
             <div
-              className="h-1 bg-navy-800 transition-all duration-300"
+              className="h-1 bg-navy-900 transition-all duration-300"
               style={{
                 width: finalized
                   ? '100%'
@@ -278,9 +273,9 @@ export default function InsuranceAdvisor() {
               >
                 <div
                   className={cn(
-                    'max-w-[85%] rounded-2xl px-4 py-2.5 text-[14px] leading-relaxed',
+                    'max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed',
                     m.role === 'user'
-                      ? 'rounded-br-xs bg-navy-800 text-white'
+                      ? 'rounded-br-xs bg-navy-900 text-white'
                       : 'rounded-bl-xs border border-slate-200 bg-slate-50 text-slate-800',
                   )}
                 >
@@ -323,7 +318,7 @@ export default function InsuranceAdvisor() {
                         selectedProductId === rec.runnerUp.id ? rec.primary.id : rec.runnerUp.id,
                       )
                     }
-                    className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
                   >
                     {selectedProductId === rec.runnerUp.id
                       ? `Back to ${rec.primary.name}`
@@ -485,7 +480,7 @@ export default function InsuranceAdvisor() {
                   type="button"
                   disabled={thinking}
                   onClick={() => sendMessage(chip)}
-                  className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-navy-800 shadow-2xs transition hover:border-navy-700 hover:bg-navy-50 disabled:opacity-50"
+                  className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-navy-900 shadow-xs transition hover:border-navy-700 hover:bg-navy-50 disabled:opacity-50"
                 >
                   {chip}
                 </button>
@@ -515,8 +510,8 @@ export default function InsuranceAdvisor() {
         </section>
 
         {/* Slim Right Column (4 cols) */}
-        <aside className="space-y-3 lg:col-span-4">
-          <div className="flex rounded-lg border border-slate-200 bg-white p-1 text-xs font-semibold shadow-2xs">
+        <aside className="space-y-4 lg:col-span-4">
+          <div className="flex rounded-xl border border-slate-200/90 bg-white p-1 text-xs font-semibold shadow-xs">
             {[
               { id: 'snapshot' as const, label: 'Snapshot', icon: ListChecks },
               { id: 'plans' as const, label: `${allSpecs.length} Plans`, icon: Layers },
@@ -527,18 +522,18 @@ export default function InsuranceAdvisor() {
                 type="button"
                 onClick={() => setSideTab(t.id)}
                 className={cn(
-                  'flex flex-1 items-center justify-center gap-1 rounded-md py-1.5 transition',
-                  sideTab === t.id ? 'bg-navy-800 text-white' : 'text-slate-600 hover:bg-slate-100',
+                  'flex flex-1 items-center justify-center gap-1 rounded-lg py-1.5 transition-colors',
+                  sideTab === t.id ? 'bg-navy-900 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-navy-900',
                 )}
               >
-                <t.icon className="size-3.5" />
+                <t.icon className="size-3.5" aria-hidden />
                 {t.label}
               </button>
             ))}
           </div>
 
           {sideTab === 'snapshot' && (
-            <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 text-xs shadow-2xs">
+            <div className="space-y-3 rounded-xl border border-slate-200/90 bg-white p-4 text-xs shadow-xs">
               <div className="grid grid-cols-2 gap-2">
                 <MiniStat
                   label="Goal"
@@ -555,11 +550,11 @@ export default function InsuranceAdvisor() {
 
               <div className="border-t border-slate-100 pt-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                  <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                     Leading Fit
                   </span>
                   {customIdSet.has(activeProduct.id) && (
-                    <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
+                    <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-800">
                       Newly Uploaded
                     </span>
                   )}
@@ -580,7 +575,7 @@ export default function InsuranceAdvisor() {
           )}
 
           {sideTab === 'plans' && (
-            <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 text-xs shadow-2xs">
+            <div className="space-y-2 rounded-xl border border-slate-200/90 bg-white p-3 text-xs shadow-xs">
               {allSpecs.map((p) => (
                 <button
                   key={p.id}
@@ -591,24 +586,24 @@ export default function InsuranceAdvisor() {
                     setFinalized(false)
                   }}
                   className={cn(
-                    'flex w-full items-center justify-between gap-2 rounded-lg border p-2.5 text-left transition',
+                    'flex w-full items-center justify-between gap-2 rounded-lg border p-2.5 text-left transition-colors',
                     selectedProductId === p.id
-                      ? 'border-navy-800 bg-navy-50/60'
+                      ? 'border-navy-900 bg-navy-50/70'
                       : 'border-slate-200 hover:bg-slate-50',
                   )}
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <p className="truncate font-bold text-navy-900">{p.name}</p>
+                      <p className="truncate font-semibold text-navy-900">{p.name}</p>
                       {customIdSet.has(p.id) && (
-                        <span className="shrink-0 rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800">
+                        <span className="shrink-0 rounded-full bg-sky-100 px-1.5 py-0.5 text-[11px] font-semibold text-sky-800">
                           New
                         </span>
                       )}
                     </div>
-                    <p className="truncate text-[11px] text-slate-500">{p.plainCategory}</p>
+                    <p className="truncate text-xs text-slate-500">{p.plainCategory}</p>
                   </div>
-                  <span className="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                  <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
                     {p.category}
                   </span>
                 </button>
@@ -617,19 +612,21 @@ export default function InsuranceAdvisor() {
           )}
 
           {sideTab === 'jargon' && (
-            <div className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-3 text-xs shadow-2xs">
+            <div className="space-y-2.5 rounded-xl border border-slate-200/90 bg-white p-3 text-xs shadow-xs">
               <div className="relative">
                 <Input
                   value={jargonSearch}
                   onChange={(e) => setJargonSearch(e.target.value)}
                   placeholder="Lookup term..."
+                  aria-label="Search insurance glossary"
                   className="h-8 text-xs"
                 />
                 {jargonSearch && (
                   <button
                     type="button"
                     onClick={() => setJargonSearch('')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400"
+                    aria-label="Clear glossary search"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-700"
                   >
                     <X className="size-3.5" />
                   </button>
@@ -679,9 +676,9 @@ function PillRow({
             type="button"
             onClick={() => onChange(opt.id)}
             className={cn(
-              'rounded-lg border px-2.5 py-1.5 font-medium transition',
+              'rounded-lg border px-2.5 py-1.5 font-medium transition-colors',
               value === opt.id
-                ? 'border-navy-800 bg-navy-800 text-white'
+                ? 'border-navy-900 bg-navy-900 text-white'
                 : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:bg-slate-100',
             )}
           >

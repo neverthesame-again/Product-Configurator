@@ -37,20 +37,20 @@ const CONSENT_CATALOG: Array<{ type: ConsentType; title: string; scope: string; 
 export function ConsentManagementPanel({ customer, consents, busy, onGrantConsent, onRevokeConsent }: Props) {
   return (
     <div className="space-y-4">
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+      <section className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2.5">
             <span className="flex size-9 items-center justify-center rounded-lg bg-navy-900 text-white">
               <ShieldCheck className="size-5" />
             </span>
             <div>
-              <h2 className="text-base font-semibold text-navy-950">Basic Details &amp; Consent Governance</h2>
+              <h2 className="text-base font-semibold text-navy-900">Basic Details &amp; Consent Governance</h2>
               <p className="text-xs text-slate-500">
                 Explicit, auditable customer consent is mandatory before any ABHA or Income Tax retrieval
               </p>
             </div>
           </div>
-          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
             Identity: {customer.status}
           </span>
         </div>
@@ -64,17 +64,17 @@ export function ConsentManagementPanel({ customer, consents, busy, onGrantConsen
             ['ABHA Address', customer.abha_address],
           ].map(([k, v]) => (
             <div key={k}>
-              <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">{k}</dt>
-              <dd className="mt-0.5 text-xs font-semibold text-navy-950">{v}</dd>
+              <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">{k}</dt>
+              <dd className="mt-0.5 text-xs font-semibold text-navy-900">{v}</dd>
             </div>
           ))}
         </dl>
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+      <section className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
         <div className="mb-3 flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-semibold text-navy-950">Verifiable Consent Ledger</h3>
+            <h3 className="text-sm font-semibold text-navy-900">Verifiable Consent Ledger</h3>
             <p className="text-xs text-slate-500">
               Revoking a consent immediately blocks downstream agents and records an immutable audit event.
             </p>
@@ -104,8 +104,8 @@ export function ConsentManagementPanel({ customer, consents, busy, onGrantConsen
                       ) : (
                         <XCircle className="size-4 text-amber-600" />
                       )}
-                      <h4 className="text-sm font-semibold text-navy-950">{item.title}</h4>
-                      <span className={cn('rounded border px-1.5 py-0.5 text-[10px] font-semibold', colors.badge)}>
+                      <h4 className="text-sm font-semibold text-navy-900">{item.title}</h4>
+                      <span className={cn('rounded-full border px-2 py-0.5 text-[11px] font-semibold', colors.badge)}>
                         {latest ? latest.status : 'MISSING'}
                       </span>
                     </div>
@@ -127,9 +127,8 @@ export function ConsentManagementPanel({ customer, consents, busy, onGrantConsen
                     {active && latest ? (
                       <Button
                         size="sm"
-                        variant="outline"
+                        variant="destructive-outline"
                         disabled={busy}
-                        className="border-red-200 text-xs text-red-700 hover:bg-red-50"
                         onClick={() => onRevokeConsent(latest.id)}
                       >
                         Revoke Consent
@@ -138,7 +137,6 @@ export function ConsentManagementPanel({ customer, consents, busy, onGrantConsen
                       <Button
                         size="sm"
                         disabled={busy}
-                        className="bg-navy-900 text-xs text-white hover:bg-navy-800"
                         onClick={() => onGrantConsent(item.type, item.scope, item.purpose)}
                       >
                         Grant Consent

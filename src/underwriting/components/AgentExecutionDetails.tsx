@@ -16,20 +16,20 @@ export function AgentExecutionDetails({ execution, onClose, onRetry }: Props) {
   const colors = statusColorClasses(execution.status)
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-navy-950/40" role="dialog" aria-modal="true" aria-label="Agent Execution Details">
-      <div className="flex h-full w-full max-w-lg flex-col bg-white shadow-2xl">
+    <div className="fixed inset-0 z-50 flex justify-end bg-navy-950/50 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-label="Agent Execution Details">
+      <div className="flex h-full w-full max-w-lg flex-col border-l border-slate-200 bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <div className="flex items-center gap-2.5">
             <span className="flex size-8 items-center justify-center rounded-lg bg-navy-900 text-white">
               <Bot className="size-4" />
             </span>
             <div>
-              <h3 className="text-sm font-semibold text-navy-950">{execution.agent_name}</h3>
-              <p className="font-mono text-[11px] text-slate-500">{execution.execution_id}</p>
+              <h3 className="text-sm font-semibold text-navy-900">{execution.agent_name}</h3>
+              <p className="font-mono text-xs text-slate-500">{execution.execution_id}</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close execution inspector" className="rounded p-1 hover:bg-slate-100">
-            <X className="size-4 text-slate-500" />
+          <button type="button" onClick={onClose} aria-label="Close execution inspector" className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-navy-900">
+            <X className="size-4" />
           </button>
         </div>
 
@@ -97,7 +97,7 @@ export function AgentExecutionDetails({ execution, onClose, onRetry }: Props) {
 
         <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-5 py-3">
           {execution.status === 'FAILED' && (
-            <Button size="sm" onClick={() => onRetry(execution.execution_id)} className="bg-red-600 text-white hover:bg-red-700">
+            <Button size="sm" variant="destructive" onClick={() => onRetry(execution.execution_id)}>
               <RefreshCw className="size-3.5" /> Retry Execution
             </Button>
           )}

@@ -2,6 +2,7 @@ import * as React from 'react'
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { CheckCircle2, Circle, FileSpreadsheet, TrendingUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { CHART_COLORS } from '@/lib/designTokens'
 import type { ExtractedFinancialYear } from '../types/underwriting'
 import { formatINR } from '../utils/format'
 
@@ -48,16 +49,16 @@ export function FinancialSummaryTable({
   return (
     <div className="space-y-4">
       {/* Card 1: Download & Analysis Progress */}
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+      <section className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
             Download &amp; Analysis Progress
           </h3>
-          <span className="font-mono text-sm font-bold text-navy-950">{overallPercentage}%</span>
+          <span className="font-mono text-sm font-bold text-navy-900">{overallPercentage}%</span>
         </div>
         <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-navy-800 to-blue-600 transition-all duration-500"
+            className="h-full rounded-full bg-gradient-to-r from-navy-900 to-sky-600 transition-all duration-500"
             style={{ width: `${overallPercentage}%` }}
           />
         </div>
@@ -135,7 +136,7 @@ export function FinancialSummaryTable({
                   <tr>
                     <td className="py-2 pr-2 font-medium text-slate-700">Gross Total Income</td>
                     {orderedDesc.map((y) => (
-                      <td key={y.assessment_year} className="py-2 text-right font-mono font-semibold text-navy-950">
+                      <td key={y.assessment_year} className="py-2 text-right font-mono font-semibold text-navy-900">
                         {formatINR(y.gross_total_income)}
                       </td>
                     ))}
@@ -173,17 +174,17 @@ export function FinancialSummaryTable({
             {chartData.length > 0 && (
               <div className="mt-3 border-t border-slate-100 pt-3">
                 <div className="mb-1 flex items-center gap-1 text-[11px] font-medium text-slate-500">
-                  <TrendingUp className="size-3 text-blue-600" />
+                  <TrendingUp className="size-3 text-sky-600" />
                   3-Year Income Trajectory
                 </div>
                 <div className="h-28 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={chartData} margin={{ top: 4, right: 4, left: -18, bottom: 0 }}>
-                      <XAxis dataKey="ay" tick={{ fontSize: 10 }} />
-                      <YAxis tick={{ fontSize: 10 }} tickFormatter={(v) => `${Math.round(Number(v) / 100000)}L`} />
+                      <XAxis dataKey="ay" tick={{ fontSize: 11, fill: CHART_COLORS.axisText }} />
+                      <YAxis tick={{ fontSize: 11, fill: CHART_COLORS.axisText }} tickFormatter={(v) => `${Math.round(Number(v) / 100000)}L`} />
                       <Tooltip formatter={(v) => formatINR(Number(v))} />
-                      <Bar dataKey="Gross" fill="#1f3256" radius={[3, 3, 0, 0]} />
-                      <Bar dataKey="Taxable" fill="#3b82f6" radius={[3, 3, 0, 0]} />
+                      <Bar dataKey="Gross" fill={CHART_COLORS.seriesPrimary} radius={[3, 3, 0, 0]} />
+                      <Bar dataKey="Taxable" fill={CHART_COLORS.seriesSecondary} radius={[3, 3, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
