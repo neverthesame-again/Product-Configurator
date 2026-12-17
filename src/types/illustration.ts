@@ -40,7 +40,7 @@ export interface ProductOption {
   insurer: string
   uin: string
   type: string
-  category: 'TERM' | 'SAVINGS'
+  category: 'TERM' | 'SAVINGS' | 'HEALTH'
   entry_age: Range
   maturity_age?: Range
   sum_assured: Range

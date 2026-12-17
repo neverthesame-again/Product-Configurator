@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { Link, NavLink, Navigate, useNavigate } from 'react-router-dom'
-import { Check, ChevronDown, FileSearch, Lock, PackageSearch, Plus } from 'lucide-react'
+import { Check, ChevronDown, FileSearch, Lock, Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useStore } from '@/store'
 import { Button } from '@/components/ui/button'
@@ -142,7 +142,7 @@ interface WorkflowLayoutProps {
 
 /** Two-column workflow workspace: ~25% workflow navigation, ~75% active step content. */
 export function WorkflowLayout({ step, actions, children }: WorkflowLayoutProps) {
-  const { active, processed, markReached, startNewProduct } = useStore()
+  const { active, products, processed, markReached, startNewProduct, openProduct } = useStore()
   const navigate = useNavigate()
   const meta = STEPS[step]
   const blocked = step >= 2 && !processed
@@ -157,29 +157,46 @@ export function WorkflowLayout({ step, actions, children }: WorkflowLayoutProps)
   }
 
   if (!active) {
+    const registered = products.filter((p) => p.featured || p.custom)
     return (
       <>
         <PageHeader
-          breadcrumbs={[{ label: 'Product Search', to: '/products' }, { label: 'Product Configuration' }]}
-          title="Product Configuration"
-          description="Select an existing product or create a new one to open the configuration workspace."
+          breadcrumbs={[{ label: 'Explore Plans', to: '/explore' }, { label: 'Config Studio' }]}
+          title="Product Config Studio"
+          description="Open one of your registered products to edit its rules & documents, or upload 1–3 documents to register a single new product."
+          actions={
+            <Button onClick={createNew}>
+              <Plus /> Register New Product
+            </Button>
+          }
         />
-        <ContentPanel>
-          <EmptyState
-            icon={<PackageSearch />}
-            title="No product selected"
-            description="Open a product from Product Search to review its configuration, or start a new product by uploading its documents."
-            action={
-              <>
-                <Button variant="outline" asChild>
-                  <Link to="/products">Go to Product Search</Link>
-                </Button>
-                <Button onClick={createNew}>
-                  <Plus /> Create New Product
-                </Button>
-              </>
-            }
-          />
+        <ContentPanel
+          title={`Registered Products (${registered.length})`}
+          description="Includes the 4 built-in plans plus every custom product registered locally."
+        >
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {registered.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => {
+                  openProduct(p)
+                  navigate('/workflow/configuration/basic')
+                }}
+                className="flex flex-col items-start gap-1.5 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-navy-400 hover:bg-slate-50/70"
+              >
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span className="rounded-full bg-navy-50 px-2 py-0.5 text-[11px] font-semibold text-navy-800">
+                    {p.custom ? 'Custom Registered' : p.type}
+                  </span>
+                  <StatusBadge status={p.status} />
+                </div>
+                <p className="mt-0.5 line-clamp-1 text-sm font-semibold text-navy-900">{p.name}</p>
+                <p className="line-clamp-1 text-xs text-slate-500">{p.insurer}</p>
+                <p className="font-mono text-[11px] text-slate-400">UIN: {p.uin}</p>
+              </button>
+            ))}
+          </div>
         </ContentPanel>
       </>
     )

@@ -24,7 +24,9 @@ import {
   type DhanSurakshaCalcResponse,
   type JeevanArogyaCalcResponse,
 } from '@/api/calculationApi'
-import { FLAGSHIP_CONFIGS, FLAGSHIP_META, FLAGSHIP_PRODUCTS } from '@/data/flagshipProducts'
+import type { AgentProfile } from '@/agents/onboardingTypes'
+import { FLAGSHIP_CONFIGS, FLAGSHIP_META, FLAGSHIP_PRODUCTS, type FlagshipMeta } from '@/data/flagshipProducts'
+import { createConfig, type Product } from '@/data/mock'
 import { cn } from '@/lib/utils'
 import { formatINR, useAnimatedNumber } from '@/lib/motion'
 import { useStore } from '@/store'
@@ -1001,21 +1003,104 @@ const PLAN_ICONS: Record<string, React.ComponentType<{ className?: string }>> = 
   'pos-aviva-dhan-suraksha': TrendingUp,
 }
 
+function buildCustomMeta(product: Product, sourceFiles: string[], ap?: AgentProfile | null): FlagshipMeta {
+  const accent: FlagshipMeta['accent'] =
+    product.type === 'Health'
+      ? 'emerald'
+      : product.type === 'Savings'
+        ? 'amber'
+        : product.type === 'Retirement'
+          ? 'violet'
+          : 'indigo'
+
+  if (ap) {
+    return {
+      id: product.id,
+      slug: product.id,
+      tagline: ap.tagline || `${ap.linkage} ${ap.participation} ${product.type} Plan`,
+      shortDescription: ap.summary,
+      accent,
+      badge: ap.badge || product.type,
+      bestFor: ap.bestFor.length ? ap.bestFor : [`Configured from ${sourceFiles[0] ?? 'uploaded policy document'}`],
+      keyMetricLabel: ap.keyMetricLabel || 'Registered UIN',
+      keyMetricValue: ap.keyMetricValue || product.uin,
+      highlights: ap.highlights.length
+        ? ap.highlights
+        : [
+            { label: 'Entry Age', value: `${ap.eligibility.entryAgeMin}–${ap.eligibility.entryAgeMax} yrs`, detail: 'Eligible age at inception' },
+            { label: 'Policy Term', value: `${ap.eligibility.policyTermMin}–${ap.eligibility.policyTermMax} yrs`, detail: ap.eligibility.premiumModes.join(', ') },
+            { label: 'Rating Basis', value: ap.ratingBasis, detail: 'BaNCS premium & GST aligned' },
+          ],
+      howItWorks: ap.howItWorks.map((s, i) => ({
+        step: `0${i + 1}`,
+        title: s.title,
+        detail: s.detail,
+      })),
+      sourcePdf: sourceFiles.join(', ') || 'Uploaded Policy Document.pdf',
+      pdfPages: ap.pagesRead > 0 ? ap.pagesRead : Math.max(12, (sourceFiles.length || 1) * 14),
+      pdfSizeBytes: 1_500_000,
+      comparison: ap.comparison,
+    }
+  }
+
+  return {
+    id: product.id,
+    slug: product.id,
+    tagline: `Registered ${product.type} Plan · ${product.lob} (${sourceFiles.length || 1} Source Document${sourceFiles.length === 1 ? '' : 's'})`,
+    shortDescription: `Custom insurance product registered via CoverNova Config Studio from uploaded policy documents and persisted locally.`,
+    accent,
+    badge: `Registered · ${product.type}`,
+    bestFor: ['Configured directly from uploaded policy documents', 'Editable rules & rate tables in Config Studio'],
+    keyMetricLabel: 'Registered UIN',
+    keyMetricValue: product.uin,
+    highlights: [
+      { label: 'Category', value: product.type, detail: `${product.lob} line of business` },
+      { label: 'Status', value: product.status, detail: `Last updated ${product.updated}` },
+      { label: 'Source Docs', value: `${sourceFiles.length || 1} File${sourceFiles.length === 1 ? '' : 's'}`, detail: sourceFiles[0] ?? 'Uploaded Policy Document' },
+    ],
+    howItWorks: [
+      { step: '01', title: 'Document Ingestion', detail: `Bundled ${sourceFiles.length || 1} uploaded document${sourceFiles.length === 1 ? '' : 's'} into a single product profile.` },
+      { step: '02', title: 'Rule & Benefit Extraction', detail: 'Extracted benefits, validation rules, calculation formulas, and rate tables.' },
+      { step: '03', title: 'BaNCS Calculation Ready', detail: 'Simulate payouts below or refine product rules anytime in Config Studio.' },
+    ],
+    sourcePdf: sourceFiles.join(', ') || 'Uploaded Policy Document.pdf',
+    pdfPages: Math.max(12, (sourceFiles.length || 1) * 14),
+    pdfSizeBytes: 1_500_000,
+    comparison: {
+      coverType: `${product.type} (${product.lob})`,
+      payoutStyle: 'Configured from uploaded policy documentation',
+      riders: 'Configurable in Config Studio',
+      surrenderLoan: 'Per extracted policy rules',
+      freeLook: '15 days (30 days online)',
+      gracePeriod: '30 days',
+      waitingPeriod: 'Per policy terms',
+    },
+  }
+}
+
 export default function PlanDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { products, openProduct, notify } = useStore()
+  const { products, customRecords, openProduct, notify } = useStore()
   const [quoteOpen, setQuoteOpen] = React.useState(false)
   const [submitted, setSubmitted] = React.useState(false)
   const [lead, setLead] = React.useState({ name: '', email: '', phone: '' })
 
   const product = products.find((p) => p.id === id) ?? FLAGSHIP_PRODUCTS.find((p) => p.id === id)
-  const meta = id ? FLAGSHIP_META[id] : undefined
-  const config = id ? FLAGSHIP_CONFIGS[id] : undefined
+  const customRec = id ? customRecords[id] : undefined
+  const agentProfile = customRec?.agentProfile ?? null
+  const meta = id
+    ? (FLAGSHIP_META[id] ?? (product ? buildCustomMeta(product, customRec?.docs.map((d) => d.name) ?? product.sourceFiles ?? [], agentProfile) : undefined))
+    : undefined
+  const config = id
+    ? (FLAGSHIP_CONFIGS[id] ?? customRec?.config ?? (product ? createConfig(product) : undefined))
+    : undefined
 
   if (!product || !meta || !config) {
     return <Navigate to="/explore" replace />
   }
+
+  const switcherPlans = products.filter((p) => p.featured || p.custom)
 
   const Icon = PLAN_ICONS[product.id] ?? Shield
 
@@ -1040,8 +1125,8 @@ export default function PlanDetail() {
           </Link>
         </Button>
 
-        <div className="flex flex-wrap items-center gap-1.5" aria-label="Switch flagship product">
-          {FLAGSHIP_PRODUCTS.map((fp) => (
+        <div className="flex flex-wrap items-center gap-1.5" aria-label="Switch registered product">
+          {switcherPlans.map((fp) => (
             <Link
               key={fp.id}
               to={`/plans/${fp.id}`}
@@ -1141,6 +1226,13 @@ export default function PlanDetail() {
         {product.id === 'lic-bima-jyoti' && <BimaJyotiSimulator />}
         {product.id === 'aviva-life-shield-premium' && <AvivaShieldSimulator />}
         {product.id === 'pos-aviva-dhan-suraksha' && <PosDhanSurakshaSimulator />}
+        {product.custom && (() => {
+          const basis = agentProfile?.ratingBasis
+          if (basis === 'LIC-JA' || (!basis && product.type === 'Health')) return <JeevanArogyaSimulator />
+          if (basis === 'LIC-BJ' || (!basis && product.type === 'Savings')) return <BimaJyotiSimulator />
+          if (basis === 'AVIVA-DS' || (!basis && product.type === 'Retirement')) return <PosDhanSurakshaSimulator />
+          return <AvivaShieldSimulator />
+        })()}
       </ContentPanel>
 
       {/* Simple 3-Step Summary Strip */}

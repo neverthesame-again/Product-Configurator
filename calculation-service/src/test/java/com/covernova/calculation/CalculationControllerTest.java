@@ -7,6 +7,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -114,5 +115,81 @@ class CalculationControllerTest {
                 .andExpect(jsonPath("$.gst_pct").value(4.5))
                 .andExpect(jsonPath("$.renewal_gst_pct").value(2.25))
                 .andExpect(jsonPath("$.ppt_years").value(10));
+    }
+
+    @Test
+    void localProductDbPersistsListsAndDeletesCustomProducts() throws Exception {
+        String payload = """
+                {
+                  "product": {
+                    "id": "custom-hdfc-test-1",
+                    "name": "HDFC Click 2 Protect Test",
+                    "insurer": "HDFC Life Insurance Co. Ltd.",
+                    "uin": "101N139V01",
+                    "type": "Protection",
+                    "lob": "Individual",
+                    "status": "Active",
+                    "updated": "2026-12-17",
+                    "featured": true,
+                    "custom": true
+                  },
+                  "docs": [{"id": "d1", "name": "HDFC_Policy.pdf", "category": "Policy Document", "size": 102400, "status": "Uploaded", "progress": 100}],
+                  "config": {"basic": {"name": "HDFC Click 2 Protect Test"}},
+                  "validation": [],
+                  "agentProfile": {
+                    "version": 1,
+                    "name": "HDFC Click 2 Protect Test",
+                    "ratingBasis": "AVIVA-LSP",
+                    "confidence": 0.94,
+                    "eligibility": {
+                      "entryAgeMin": 18,
+                      "entryAgeMax": 65,
+                      "policyTermMin": 10,
+                      "policyTermMax": 40,
+                      "premiumModes": ["YEARLY", "HALF_YEARLY", "MONTHLY"],
+                      "pptOptions": ["REGULAR", "LIMITED_10"]
+                    }
+                  }
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.product.id").value("custom-hdfc-test-1"))
+                .andExpect(jsonPath("$.docs[0].name").value("HDFC_Policy.pdf"))
+                .andExpect(jsonPath("$.agentProfile.ratingBasis").value("AVIVA-LSP"));
+
+        mockMvc.perform(get("/api/v1/products"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].product.id").value("custom-hdfc-test-1"))
+                .andExpect(jsonPath("$[0].agentProfile.confidence").value(0.94));
+
+        // Verify BaNCS premium calculation resolves registered custom product codes via agentProfile.ratingBasis
+        String customPremPayload = """
+                {
+                  "product_code": "custom-hdfc-test-1",
+                  "age": 30,
+                  "gender": "M",
+                  "smoker": false,
+                  "sum_assured": 5000000,
+                  "policy_term": 20,
+                  "ppt": "REGULAR",
+                  "mode": "YEARLY",
+                  "medical_loading_pct": 0
+                }
+                """;
+        mockMvc.perform(post("/api/v1/premium/calculate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(customPremPayload))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.product_code").value("custom-hdfc-test-1"))
+                .andExpect(jsonPath("$.gst_pct").value(18.0))
+                .andExpect(jsonPath("$.annual_premium_with_gst").isNumber());
+
+        mockMvc.perform(delete("/api/v1/products/custom-hdfc-test-1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.deleted").value(true));
     }
 }

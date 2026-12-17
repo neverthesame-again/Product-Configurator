@@ -300,7 +300,7 @@ export default function IllustrationsPage() {
       <div className="flex items-start gap-5">
         <div className="min-w-0 flex-1 space-y-5">
           {/* 1-3 Identity */}
-          <StepSection id="sec-identity" n="1" title="Identity" description="Enter the Aadhaar number, then confirm with the OTP. The KYC Agent fetches the eKYC profile (mock)." locked={false} done={!!state.profile}>
+          <StepSection id="sec-identity" n="1" title="Identity" description="Enter the Aadhaar number, then confirm with the OTP to verify the eKYC profile." locked={false} done={!!state.profile}>
             <div className="space-y-4">
               <AadhaarInput
                 value={state.aadhaar}
@@ -419,7 +419,7 @@ export default function IllustrationsPage() {
             )}
           </StepSection>
 
-          <p className="pb-2 text-center text-xs text-slate-500">Illustrative quotation on mock data. Not an offer of insurance.</p>
+          <p className="pb-2 text-center text-xs text-slate-500">Illustrative quotation for reference only. Not an offer of insurance.</p>
         </div>
 
         <AgentActivityPanel

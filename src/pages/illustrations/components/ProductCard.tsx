@@ -54,10 +54,14 @@ export function ProductCard({ product: p, selected, confidence, reason, onSelect
             <span
               className={cn(
                 'shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium',
-                p.category === 'TERM' ? 'bg-blue-50 text-blue-800' : 'bg-violet-50 text-violet-800',
+                p.category === 'TERM'
+                  ? 'bg-blue-50 text-blue-800'
+                  : p.category === 'HEALTH'
+                    ? 'bg-emerald-50 text-emerald-800'
+                    : 'bg-violet-50 text-violet-800',
               )}
             >
-              {p.category === 'TERM' ? 'Term' : 'Savings'}
+              {p.category === 'TERM' ? 'Term' : p.category === 'HEALTH' ? 'Health' : 'Savings'}
             </span>
           </span>
 

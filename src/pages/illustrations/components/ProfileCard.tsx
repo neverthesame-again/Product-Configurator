@@ -1,4 +1,3 @@
-import { BadgeCheck } from 'lucide-react'
 import type { Profile } from '@/types/illustration'
 import { formatDOB } from '../format'
 
@@ -35,9 +34,6 @@ export function ProfileCard({ profile }: { profile: Profile }) {
     <div className="rounded-lg border border-slate-200 bg-white p-4 animate-fade-in" aria-label="Verified applicant profile">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-navy-900">{profile.name}</h3>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800">
-          <BadgeCheck className="size-3.5" aria-hidden /> {profile.ekyc_source}
-        </span>
       </div>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
         <Field label="Aadhaar">

@@ -6,6 +6,8 @@
    4. LIC's Bima Jyoti (UIN: 512N339V01)
 */
 
+import type { AgentAdvisorFit } from '@/agents/onboardingTypes'
+
 export type MotiveCategory = 'protection' | 'savings' | 'unsure'
 export type AgeBracket = '18-30' | '31-45' | '46-50' | '51+'
 export type WhoFor = 'spouse-kids' | 'child-future' | 'parents' | 'loan-shield' | 'self-milestone'
@@ -42,7 +44,7 @@ export interface JargonEntry {
 }
 
 export interface PolicyProductSpec {
-  id: 'aviva-shield-premium' | 'lic-jeevan-raksha' | 'pos-aviva-dhan-suraksha' | 'lic-bima-jyoti'
+  id: string
   name: string
   insurer: string
   uin: string
@@ -62,6 +64,8 @@ export interface PolicyProductSpec {
   lifeHappensSafety: string[]
   evidenceDeferredNote: string[]
   bestForBullets: string[]
+  advisorFit?: AgentAdvisorFit
+  simulatorRoute?: string
 }
 
 export const JARGON_DICTIONARY: JargonEntry[] = [
@@ -518,7 +522,63 @@ export interface RecommendationResult {
   recommendedBoosters: string[]
 }
 
-export function computeRecommendation(profile: BuyerMotiveProfile): RecommendationResult {
+function scoreCustomSpec(
+  spec: PolicyProductSpec,
+  profile: BuyerMotiveProfile,
+  isSavings: boolean,
+): { spec: PolicyProductSpec; score: number; reasons: string[] } | null {
+  const goal: 'protection' | 'savings' = isSavings ? 'savings' : 'protection'
+  const fit = spec.advisorFit
+  if (fit) {
+    if (fit.goals.length && !fit.goals.includes(goal) && profile.category !== 'unsure') return null
+  } else {
+    const specGoal: 'protection' | 'savings' = spec.category === 'Savings' ? 'savings' : 'protection'
+    if (specGoal !== goal && profile.category !== 'unsure') return null
+  }
+
+  let score = 52
+  const reasons: string[] = []
+
+  if (fit) {
+    if (profile.ageBracket) {
+      if (fit.ageBrackets.includes(profile.ageBracket)) {
+        score += 18
+      } else {
+        score -= 28
+      }
+    }
+    if (profile.whoFor && fit.whoFor.includes(profile.whoFor)) {
+      score += 22
+      reasons.push(`${spec.name} aligns with your family & goal priority (${spec.plainCategory}).`)
+    }
+    if (profile.protectionScale && fit.protectionScales.includes(profile.protectionScale)) {
+      score += 18
+    }
+    if (profile.payoutPreference && fit.payoutPreferences.includes(profile.payoutPreference)) {
+      score += 18
+      reasons.push(`Supports your preferred payout style: ${spec.oneLinePlain}`)
+    }
+    if (profile.paymentPreference && fit.paymentPreferences.includes(profile.paymentPreference)) {
+      score += 14
+    }
+    if (profile.flexibilityPriority && fit.flexibilityPriorities.includes(profile.flexibilityPriority)) {
+      score += 18
+      reasons.push(spec.lifeHappensSafety[0] ?? 'Aligned with your flexibility preference.')
+    }
+  }
+
+  if (reasons.length === 0) {
+    reasons.push(spec.oneLinePlain, ...(spec.bestForBullets.slice(0, 1)))
+  }
+
+  return { spec, score, reasons }
+}
+
+function computeBuiltInRecommendation(profile: BuyerMotiveProfile): {
+  result: RecommendationResult
+  primaryScore: number
+  runnerUpScore: number
+} {
   const isSavings = profile.category === 'savings' || profile.whoFor === 'child-future' || profile.whoFor === 'self-milestone'
 
   if (!isSavings) {
@@ -634,18 +694,22 @@ export function computeRecommendation(profile: BuyerMotiveProfile): Recommendati
         : ['lic-accident-rider']
 
     return {
-      primary,
-      runnerUp,
-      matchScore: Math.min(98, Math.max(86, pickAviva ? 62 + Math.round(avivaScore / 3) : 64 + Math.round(licScore / 3))),
-      whyItFits: reasons.slice(0, 3),
-      runnerUpContrast: pickAviva
-        ? "If your cover need is ₹24 Lakhs or under and you are aged 18–45, LIC's Jeevan Raksha is a simpler, ultra-affordable alternative starting at ₹2,000."
-        : 'If you later decide you want more than ₹24 Lakhs cover, decreasing loan protection, or disability waiver, switch to Aviva Life Shield Premium.',
-      recommendedPayoutId,
-      recommendedCoverShapeId,
-      recommendedPaymentId,
-      recommendedHorizon: '20 Years',
-      recommendedBoosters,
+      result: {
+        primary,
+        runnerUp,
+        matchScore: Math.min(98, Math.max(86, pickAviva ? 62 + Math.round(avivaScore / 3) : 64 + Math.round(licScore / 3))),
+        whyItFits: reasons.slice(0, 3),
+        runnerUpContrast: pickAviva
+          ? "If your cover need is ₹24 Lakhs or under and you are aged 18–45, LIC's Jeevan Raksha is a simpler, ultra-affordable alternative starting at ₹2,000."
+          : 'If you later decide you want more than ₹24 Lakhs cover, decreasing loan protection, or disability waiver, switch to Aviva Life Shield Premium.',
+        recommendedPayoutId,
+        recommendedCoverShapeId,
+        recommendedPaymentId,
+        recommendedHorizon: '20 Years',
+        recommendedBoosters,
+      },
+      primaryScore: pickAviva ? avivaScore : licScore,
+      runnerUpScore: pickAviva ? licScore : avivaScore,
     }
   }
 
@@ -712,27 +776,74 @@ export function computeRecommendation(profile: BuyerMotiveProfile): Recommendati
   }
 
   return {
-    primary,
-    runnerUp,
-    matchScore: Math.min(98, Math.max(87, pickBima ? 64 + Math.round(bimaScore / 3) : 64 + Math.round(dhanScore / 3))),
-    whyItFits: reasons.slice(0, 3),
-    runnerUpContrast: pickBima
-      ? 'Prefer a simpler Point-of-Sale setup (no medical hurdles) that pays out across 5 annual instalments + a 7× lump sum? Check POS-Aviva Dhan Suraksha.'
-      : "Want emergency loan access after 2 years, 125% life cover, or a child's plan with Parent Waiver? Switch to LIC's Bima Jyoti.",
-    recommendedPayoutId: pickBima
-      ? profile.payoutPreference === 'monthly-income'
-        ? 'settlement-instalments'
-        : 'maturity-lump-sum'
-      : 'five-year-structured',
-    recommendedCoverShapeId: pickBima ? 'guaranteed-additions-5pct' : 'guaranteed-pos',
-    recommendedPaymentId: pickBima ? 'limited-ppt' : 'limited-annual',
-    recommendedHorizon: pickBima ? '15 Years' : 'Medium Goal + 5-Yr Payout',
-    recommendedBoosters: pickBima
-      ? profile.whoFor === 'child-future'
-        ? ['parent-waiver']
-        : ['accident-disability']
-      : [],
+    result: {
+      primary,
+      runnerUp,
+      matchScore: Math.min(98, Math.max(87, pickBima ? 64 + Math.round(bimaScore / 3) : 64 + Math.round(dhanScore / 3))),
+      whyItFits: reasons.slice(0, 3),
+      runnerUpContrast: pickBima
+        ? 'Prefer a simpler Point-of-Sale setup (no medical hurdles) that pays out across 5 annual instalments + a 7× lump sum? Check POS-Aviva Dhan Suraksha.'
+        : "Want emergency loan access after 2 years, 125% life cover, or a child's plan with Parent Waiver? Switch to LIC's Bima Jyoti.",
+      recommendedPayoutId: pickBima
+        ? profile.payoutPreference === 'monthly-income'
+          ? 'settlement-instalments'
+          : 'maturity-lump-sum'
+        : 'five-year-structured',
+      recommendedCoverShapeId: pickBima ? 'guaranteed-additions-5pct' : 'guaranteed-pos',
+      recommendedPaymentId: pickBima ? 'limited-ppt' : 'limited-annual',
+      recommendedHorizon: pickBima ? '15 Years' : 'Medium Goal + 5-Yr Payout',
+      recommendedBoosters: pickBima
+        ? profile.whoFor === 'child-future'
+          ? ['parent-waiver']
+          : ['accident-disability']
+        : [],
+    },
+    primaryScore: pickBima ? bimaScore : dhanScore,
+    runnerUpScore: pickBima ? dhanScore : bimaScore,
   }
+}
+
+export function computeRecommendation(
+  profile: BuyerMotiveProfile,
+  extraSpecs: PolicyProductSpec[] = [],
+): RecommendationResult {
+  const builtin = computeBuiltInRecommendation(profile)
+  if (!extraSpecs.length) return builtin.result
+
+  const isSavings = profile.category === 'savings' || profile.whoFor === 'child-future' || profile.whoFor === 'self-milestone'
+  const scoredCustom = extraSpecs
+    .map((spec) => scoreCustomSpec(spec, profile, isSavings))
+    .filter((x): x is NonNullable<typeof x> => x !== null)
+    .sort((a, b) => b.score - a.score)
+
+  const topCustom = scoredCustom[0]
+  if (!topCustom) return builtin.result
+
+  if (topCustom.score > builtin.primaryScore) {
+    const p = topCustom.spec
+    return {
+      primary: p,
+      runnerUp: builtin.result.primary,
+      matchScore: Math.min(98, Math.max(87, 62 + Math.round(topCustom.score / 3))),
+      whyItFits: topCustom.reasons.slice(0, 3),
+      runnerUpContrast: `Prefer a built-in flagship benchmark? Compare ${builtin.result.primary.name} (${builtin.result.primary.insurer}).`,
+      recommendedPayoutId: p.payoutOptions[0]?.id ?? 'lump-sum',
+      recommendedCoverShapeId: p.coverShapes[0]?.id ?? 'standard-cover',
+      recommendedPaymentId: p.paymentOptions[0]?.id ?? 'regular',
+      recommendedHorizon: p.horizonOptions[0] ?? '20 Years',
+      recommendedBoosters: p.boosters[0] ? [p.boosters[0].id] : [],
+    }
+  }
+
+  if (topCustom.score >= builtin.runnerUpScore) {
+    return {
+      ...builtin.result,
+      runnerUp: topCustom.spec,
+      runnerUpContrast: `Also consider ${topCustom.spec.name} (${topCustom.spec.insurer}) — ${topCustom.spec.oneLinePlain}`,
+    }
+  }
+
+  return builtin.result
 }
 
 /* Natural-language helper for free-text questions & motive detection */

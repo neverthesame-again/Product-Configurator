@@ -1,7 +1,9 @@
 import * as React from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, FileText } from 'lucide-react'
-import { getSummary, type WorkflowDoc } from '@/data/mock'
+import { getSummary, type DocCategory, type DocSummary, type Product, type WorkflowDoc } from '@/data/mock'
+import { buildDocSummaryFromProfile } from '@/agents/productOnboardingAgent'
+import type { AgentProfile } from '@/agents/onboardingTypes'
 import { cn, formatBytes } from '@/lib/utils'
 import { useStore } from '@/store'
 import { Button } from '@/components/ui/button'
@@ -11,9 +13,15 @@ import { ActionBar, ContentPanel, EmptyState, StatusBadge } from '@/components/p
 import { DataTable, type Column } from '@/components/data-table'
 import { WorkflowLayout } from '@/components/workflow'
 
+function resolveSummary(category: DocCategory, active: Product | null, agentProfile?: AgentProfile | null): DocSummary {
+  if (active && agentProfile) return buildDocSummaryFromProfile(category, active, agentProfile)
+  return getSummary(category, active)
+}
+
 function DocumentViewer({ doc, page, setPage }: { doc: WorkflowDoc; page: number; setPage: (p: number) => void }) {
-  const { active } = useStore()
-  const summary = getSummary(doc.category, active)
+  const { active, customRecords } = useStore()
+  const agentProfile = active ? customRecords[active.id]?.agentProfile : null
+  const summary = resolveSummary(doc.category, active, agentProfile)
   const clauses = summary.clauses.filter((c) => c.page === page)
   const fields = summary.extracted.filter((e) => e.page === page)
   const hasContent = clauses.length + fields.length > 0
@@ -86,7 +94,8 @@ function DocumentViewer({ doc, page, setPage }: { doc: WorkflowDoc; page: number
 export default function DocumentSummary() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const { docs, active } = useStore()
+  const { docs, active, customRecords } = useStore()
+  const agentProfile = active ? customRecords[active.id]?.agentProfile : null
   const uploaded = docs.filter((d) => d.status === 'Uploaded')
   const fromParam = uploaded.find((d) => d.category === params.get('type'))
   const [selectedId, setSelectedId] = React.useState<string | undefined>(fromParam?.id ?? uploaded[0]?.id)
@@ -101,7 +110,7 @@ export default function DocumentSummary() {
   }, [fromParam, params])
 
   const selected = uploaded.find((d) => d.id === selectedId)
-  const summary = selected ? getSummary(selected.category, active) : undefined
+  const summary = selected ? resolveSummary(selected.category, active, agentProfile) : undefined
   const select = (d: WorkflowDoc) => {
     setSelectedId(d.id)
     setPage(1)
@@ -122,11 +131,11 @@ export default function DocumentSummary() {
       ),
     },
     { key: 'type', header: 'Document Type', cell: (d) => d.category },
-    { key: 'desc', header: 'Brief Description', cell: (d) => <span className="block min-w-56 max-w-xs whitespace-normal text-slate-600">{getSummary(d.category, active).description}</span> },
-    { key: 'key', header: 'Key Info', align: 'right', cell: (d) => <span className="tabular-nums">{getSummary(d.category, active).keyInfo.length}</span> },
-    { key: 'clauses', header: 'Clauses', align: 'right', cell: (d) => <span className="tabular-nums">{getSummary(d.category, active).clauses.length}</span> },
-    { key: 'fields', header: 'Extracted', align: 'right', cell: (d) => <span className="tabular-nums">{getSummary(d.category, active).extracted.length}</span> },
-    { key: 'pages', header: 'Pages', align: 'right', cell: (d) => <span className="tabular-nums">{getSummary(d.category, active).pages}</span> },
+    { key: 'desc', header: 'Brief Description', cell: (d) => <span className="block min-w-56 max-w-xs whitespace-normal text-slate-600">{resolveSummary(d.category, active, agentProfile).description}</span> },
+    { key: 'key', header: 'Key Info', align: 'right', cell: (d) => <span className="tabular-nums">{resolveSummary(d.category, active, agentProfile).keyInfo.length}</span> },
+    { key: 'clauses', header: 'Clauses', align: 'right', cell: (d) => <span className="tabular-nums">{resolveSummary(d.category, active, agentProfile).clauses.length}</span> },
+    { key: 'fields', header: 'Extracted', align: 'right', cell: (d) => <span className="tabular-nums">{resolveSummary(d.category, active, agentProfile).extracted.length}</span> },
+    { key: 'pages', header: 'Pages', align: 'right', cell: (d) => <span className="tabular-nums">{resolveSummary(d.category, active, agentProfile).pages}</span> },
     { key: 'status', header: 'Processing Status', cell: () => <StatusBadge status="Processed" /> },
     {
       key: 'actions',

@@ -2,6 +2,12 @@ package com.covernova.calculation.service;
 
 import com.covernova.calculation.dto.JeevanRakshaDtos;
 import com.covernova.calculation.dto.PremiumDtos;
+import com.covernova.calculation.entity.RegisteredProductEntity;
+import com.covernova.calculation.exception.CalculationDomainException;
+import com.covernova.calculation.repository.RegisteredProductRepository;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -10,17 +16,21 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 /**
  * Generic, product-code-driven Premium, GST, Modal Loading, PPT, and HLV/PIR calculation service.
  *
- * Reads ALL product rules, rate tables, rebate grids, GST rates, and modal loadings dynamically from
- * static JSON configuration via {@link ProductRateCatalogService} — zero hardcoded rates in Java.
+ * Reads ALL built-in product rules, rate tables, rebate grids, GST rates, and modal loadings
+ * dynamically from static JSON configuration via {@link ProductRateCatalogService}, and resolves
+ * newly onboarded custom products from the local SQL product registry via their agent rating basis.
  */
 @Service
 public class PremiumCalculationService {
 
     private static final String RATE_LABEL = "Illustrative rates – loaded from static JSON rate_tables.json";
+    private static final Set<String> RECURRING_MODES = Set.of("YEARLY", "HALF_YEARLY", "QUARTERLY", "MONTHLY");
 
     private static final Map<String, Integer> MODAL_INSTALMENTS = Map.of(
             "ANNUAL", 1,
@@ -33,37 +43,156 @@ public class PremiumCalculationService {
 
     private final ProductRateCatalogService catalog;
     private final JeevanRakshaCalculationService quoteEngine;
+    private final RegisteredProductRepository registryRepository;
+    private final ObjectMapper objectMapper;
 
     public PremiumCalculationService() {
         this(new ProductRateCatalogService());
     }
 
     public PremiumCalculationService(ProductRateCatalogService catalog) {
-        this(catalog, new JeevanRakshaCalculationService(catalog));
+        this(catalog, new JeevanRakshaCalculationService(catalog), (RegisteredProductRepository) null, new ObjectMapper());
+    }
+
+    public PremiumCalculationService(
+            ProductRateCatalogService catalog,
+            JeevanRakshaCalculationService quoteEngine
+    ) {
+        this(catalog, quoteEngine, (RegisteredProductRepository) null, new ObjectMapper());
     }
 
     @Autowired
     public PremiumCalculationService(
             ProductRateCatalogService catalog,
-            JeevanRakshaCalculationService quoteEngine
+            JeevanRakshaCalculationService quoteEngine,
+            ObjectProvider<RegisteredProductRepository> registryRepositoryProvider,
+            ObjectMapper objectMapper
+    ) {
+        this(catalog, quoteEngine, registryRepositoryProvider.getIfAvailable(), objectMapper);
+    }
+
+    private PremiumCalculationService(
+            ProductRateCatalogService catalog,
+            JeevanRakshaCalculationService quoteEngine,
+            RegisteredProductRepository registryRepository,
+            ObjectMapper objectMapper
     ) {
         this.catalog = catalog;
         this.quoteEngine = quoteEngine;
+        this.registryRepository = registryRepository;
+        this.objectMapper = objectMapper;
+    }
+
+    private record ResolvedProduct(
+            String responseCode,
+            String basisCode,
+            String rateLabel,
+            List<String> customAllowedModes,
+            List<String> customPptOptions
+    ) {}
+
+    private ResolvedProduct resolveProduct(String rawCode) {
+        try {
+            String normalized = catalog.normalizeCode(rawCode);
+            return new ResolvedProduct(normalized, normalized, RATE_LABEL, null, null);
+        } catch (CalculationDomainException ex) {
+            if (registryRepository == null || rawCode == null || rawCode.isBlank()) {
+                throw ex;
+            }
+            String trimmed = rawCode.trim();
+            Optional<RegisteredProductEntity> found = registryRepository.findById(trimmed)
+                    .or(() -> registryRepository.findById(trimmed.toLowerCase()));
+            if (found.isEmpty()) {
+                throw ex;
+            }
+            RegisteredProductEntity entity = found.get();
+            List<String> supported = catalog.supportedProductCodes();
+            String basisCode = inferBasisFromEntity(entity);
+            List<String> allowedModes = null;
+            List<String> agentPpts = null;
+
+            if (entity.getAgentProfileJson() != null && !entity.getAgentProfileJson().isBlank()) {
+                try {
+                    Map<String, Object> profile = objectMapper.readValue(
+                            entity.getAgentProfileJson(), new TypeReference<>() {});
+                    Object rb = profile.get("ratingBasis");
+                    if (rb instanceof String s && supported.contains(s.trim().toUpperCase())) {
+                        basisCode = s.trim().toUpperCase();
+                    }
+                    if (profile.get("eligibility") instanceof Map<?, ?> elig) {
+                        if (elig.get("premiumModes") instanceof List<?> rawModes) {
+                            List<String> filtered = rawModes.stream()
+                                    .filter(String.class::isInstance)
+                                    .map(m -> ((String) m).trim().toUpperCase())
+                                    .filter(RECURRING_MODES::contains)
+                                    .distinct()
+                                    .toList();
+                            if (!filtered.isEmpty()) allowedModes = filtered;
+                        }
+                        if (elig.get("pptOptions") instanceof List<?> rawPpts) {
+                            List<String> filtered = rawPpts.stream()
+                                    .filter(String.class::isInstance)
+                                    .map(p -> ((String) p).trim().toUpperCase())
+                                    .distinct()
+                                    .toList();
+                            if (!filtered.isEmpty()) agentPpts = filtered;
+                        }
+                    }
+                } catch (Exception ignored) {
+                    /* fall back to entity type inference */
+                }
+            }
+
+            if (!supported.contains(basisCode)) {
+                basisCode = "AVIVA-LSP";
+            }
+            String label = "Illustrative rates – BaNCS basis " + basisCode + " (loaded from static JSON rate_tables.json)";
+            return new ResolvedProduct(trimmed, basisCode, label, allowedModes, agentPpts);
+        }
+    }
+
+    private static String inferBasisFromEntity(RegisteredProductEntity entity) {
+        String type = entity.getType() != null ? entity.getType().trim().toLowerCase() : "";
+        String insurer = entity.getInsurer() != null ? entity.getInsurer().trim().toLowerCase() : "";
+        if (type.contains("health")) return "LIC-JA";
+        if (type.contains("retire")) return "AVIVA-DS";
+        if (type.contains("saving")) {
+            return insurer.contains("aviva") ? "AVIVA-DS" : "LIC-BJ";
+        }
+        return insurer.contains("lic") || insurer.contains("life insurance corporation") ? "LIC-894" : "AVIVA-LSP";
     }
 
     public PremiumDtos.Response calculate(PremiumDtos.Request req) {
-        String code = catalog.normalizeCode(req.productCode());
+        ResolvedProduct rp = resolveProduct(req.productCode());
+        String code = rp.basisCode();
         ProductRateCatalogService.ProductRuleConfig rule = catalog.getRule(code);
         ProductRateCatalogService.ProductRateConfig rateCfg = catalog.getRateConfig(code);
 
-        // Products with EXACT_MATRIX strategy (e.g. LIC-894) use strict eligibility + exact matrix lookup
-        if (rateCfg != null && "EXACT_MATRIX".equalsIgnoreCase(rateCfg.lookupStrategy())) {
+        // Built-in products with EXACT_MATRIX strategy (e.g. LIC-894) use strict eligibility + exact matrix lookup
+        if (rp.responseCode().equals(code)
+                && rateCfg != null
+                && "EXACT_MATRIX".equalsIgnoreCase(rateCfg.lookupStrategy())) {
             return calculateExactMatrixProduct(code, rule, req);
+        }
+
+        // For custom products whose inferred basis is LIC-894, fall back to AVIVA-LSP AGE_BAND table so arbitrary ages/terms price cleanly
+        if (!rp.responseCode().equals(code)
+                && rateCfg != null
+                && "EXACT_MATRIX".equalsIgnoreCase(rateCfg.lookupStrategy())) {
+            code = "AVIVA-LSP";
+            rule = catalog.getRule(code);
         }
 
         String gender = "F".equalsIgnoreCase(req.gender()) ? "F" : "M";
         String requestedPpt = req.ppt().trim().toUpperCase();
-        String effectivePpt = rule.forcedPpt() != null ? rule.forcedPpt() : requestedPpt;
+        String effectivePpt;
+        if (rp.customPptOptions() != null && !rp.customPptOptions().isEmpty()) {
+            effectivePpt = rp.customPptOptions().contains(requestedPpt)
+                    ? requestedPpt
+                    : rp.customPptOptions().get(0);
+        } else {
+            effectivePpt = rule.forcedPpt() != null ? rule.forcedPpt() : requestedPpt;
+        }
         boolean singlePremium = "SINGLE".equals(effectivePpt);
 
         ProductRateCatalogService.ResolvedRate resolved = catalog.resolveRate(
@@ -92,11 +221,13 @@ public class PremiumCalculationService {
         double gstPct = rule.gstPct();
         double renewalGstPct = rule.renewalGstPct();
 
-        List<String> allowedModes = rule.allowedModesByPpt()
-                .getOrDefault(effectivePpt, List.of("YEARLY"))
-                .stream()
-                .filter(m -> !"ANNUAL".equals(m)) // keep canonical YEARLY/HALF_YEARLY/QUARTERLY/MONTHLY keys
-                .toList();
+        List<String> allowedModes = rp.customAllowedModes() != null
+                ? rp.customAllowedModes()
+                : rule.allowedModesByPpt()
+                        .getOrDefault(effectivePpt, List.of("YEARLY"))
+                        .stream()
+                        .filter(m -> !"ANNUAL".equals(m)) // keep canonical YEARLY/HALF_YEARLY/QUARTERLY/MONTHLY keys
+                        .toList();
         if (allowedModes.isEmpty()) {
             allowedModes = List.of("YEARLY");
         }
@@ -122,8 +253,8 @@ public class PremiumCalculationService {
         PremiumDtos.HlvSummary hlv = computeHlv(req, chosen, singlePremium);
 
         return new PremiumDtos.Response(
-                code,
-                RATE_LABEL,
+                rp.responseCode(),
+                rp.rateLabel(),
                 resolved.ageBand(),
                 rate,
                 Math.round(basePremium),
@@ -286,8 +417,14 @@ public class PremiumCalculationService {
     private static int resolvePptYears(String ppt, int policyTerm) {
         if ("SINGLE".equals(ppt)) return 1;
         if ("LIMITED_TERM_MINUS_5".equals(ppt)) return Math.max(5, policyTerm - 5);
-        if ("LIMITED_10".equals(ppt)) return Math.min(10, policyTerm);
-        if ("LIMITED_15".equals(ppt)) return Math.min(15, policyTerm);
+        if (ppt.startsWith("LIMITED_")) {
+            try {
+                int n = Integer.parseInt(ppt.substring("LIMITED_".length()));
+                return Math.min(n, policyTerm);
+            } catch (NumberFormatException ignored) {
+                /* fall through */
+            }
+        }
         return policyTerm;
     }
 

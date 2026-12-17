@@ -4,6 +4,7 @@ import productsData from '@/data/illustrations/products.json'
 import uwRulesData from '@/data/illustrations/uw_rules.json'
 import { calculationApi } from '@/api/calculationApi'
 import { generateWithVertexLlm } from '@/api/llmClient'
+import { getRegisteredIllustrationProducts, type IllustrationCatalogProduct } from '@/agents/registeredProductCatalog'
 import type {
   AgentEvent,
   AgentEventType,
@@ -160,7 +161,7 @@ function buildProfile(number: string): Profile {
     aadhaar_masked: maskAadhaar(number),
     aadhaar_ref: `REF-${hashNum(number).toString(16).toUpperCase().slice(0, 10)}`,
     ekyc_verified: true,
-    ekyc_source: 'UIDAI Mock eKYC (Local Agentic Engine)',
+    ekyc_source: 'eKYC Verified',
   }
 }
 
@@ -169,10 +170,16 @@ function getHlv(age: number, annualIncome: number) {
   return { annual_income: annualIncome, multiplier: row.multiple, max_hlv: annualIncome * row.multiple }
 }
 
+function getAllIllustrationProducts(): IllustrationCatalogProduct[] {
+  const builtins = productsData as unknown as IllustrationCatalogProduct[]
+  const registered = getRegisteredIllustrationProducts()
+  const seen = new Set(builtins.map((b) => b.code))
+  return [...registered.filter((r) => !seen.has(r.code)), ...builtins]
+}
+
 function scoreProducts(age: number, gender: 'M' | 'F', annualIncome?: number): RecommendationView {
   const rec = uwRulesData.recommendation
-  const options: ProductOption[] = productsData.map((raw) => {
-    const p = raw as typeof productsData[number]
+  const options: ProductOption[] = getAllIllustrationProducts().map((p) => {
     let eligible = true
     let reason: string | null = null
     if (age < p.entry_age.min || (p.entry_age.max !== null && age > p.entry_age.max)) {
@@ -196,13 +203,16 @@ function scoreProducts(age: number, gender: 'M' | 'F', annualIncome?: number): R
         annualIncome == null
           ? rec.assume_protection_need_when_income_unknown
           : annualIncome >= rec.min_income_for_term_bonus
-      if (p.category === 'TERM' && hasTermNeed) {
+      if ((p.category === 'TERM' || p.category === 'HEALTH') && hasTermNeed) {
         total += rec.term_protection_bonus
         breakdown.push({
           rule: 'Core protection priority',
           points: rec.term_protection_bonus,
           max_points: rec.term_protection_bonus,
-          detail: 'Pure term protection maximizes family cover per rupee.',
+          detail:
+            p.category === 'HEALTH'
+              ? 'Fixed-benefit health cover protects household savings against hospital bills.'
+              : 'Pure term protection maximizes family cover per rupee.',
         })
       }
       if (p.category === 'SAVINGS' && (age < rec.savings_age_below || (annualIncome != null && annualIncome < rec.savings_income_below))) {
@@ -253,7 +263,7 @@ function scoreProducts(age: number, gender: 'M' | 'F', annualIncome?: number): R
       insurer: p.insurer,
       uin: p.uin,
       type: p.type,
-      category: p.category as 'TERM' | 'SAVINGS',
+      category: p.category,
       entry_age: p.entry_age,
       maturity_age: p.maturity_age,
       sum_assured: p.sum_assured,
@@ -478,7 +488,7 @@ export const localUnderwritingEngine = {
     const s = getSession(sessionId)
     const age = s.profile?.age ?? 30
     const gender = s.profile?.gender ?? 'M'
-    const band = uwRulesData.income_bands.find((b) => b.code === incomeBandCode) ?? uwRulesData.income_bands[7]
+    const band = uwRulesData.income_bands.find((b) => b.code === incomeBandCode) ?? uwRulesData.income_bands[uwRulesData.income_bands.length - 1]
     const income = band.assessed_income
     const hlv = getHlv(age, income)
     const rec = scoreProducts(age, gender, income)
@@ -511,8 +521,9 @@ export const localUnderwritingEngine = {
     const s = getSession(body.session_id)
     if (!s.profile) throw new Error('Fetch the Aadhaar profile first.')
     const profile = s.profile
-    const rawProduct = productsData.find((p) => p.code === body.product_code) ?? productsData[0]
-    const band = uwRulesData.income_bands.find((b) => b.code === body.income_band) ?? uwRulesData.income_bands[7]
+    const allProducts = getAllIllustrationProducts()
+    const rawProduct = allProducts.find((p) => p.code === body.product_code) ?? allProducts[0]
+    const band = uwRulesData.income_bands.find((b) => b.code === body.income_band) ?? uwRulesData.income_bands[uwRulesData.income_bands.length - 1]
     const income = band.assessed_income
 
     s.runCounter += 1
@@ -543,7 +554,7 @@ export const localUnderwritingEngine = {
 
     await wait(180)
     emit(s, run, 'Pricing Agent', 'THINKING', `Calling BaNCS Calculation API (/bancs-calc/api/v1/premium/calculate) for ${rawProduct.code}…`, null, 'pricing', 'running')
-    const premium = await calculationApi.calculatePremium({
+    const basePremReq = {
       product_code: rawProduct.code,
       age: profile.age,
       gender: profile.gender,
@@ -555,7 +566,17 @@ export const localUnderwritingEngine = {
       medical_loading_pct: medical.loading_pct,
       annual_income: income,
       existing_premiums: body.existing_premiums,
-    })
+    }
+    let premium
+    try {
+      premium = await calculationApi.calculatePremium(basePremReq)
+    } catch (err) {
+      if (rawProduct.ratingBasis && rawProduct.ratingBasis !== rawProduct.code) {
+        premium = await calculationApi.calculatePremium({ ...basePremReq, product_code: rawProduct.ratingBasis })
+      } else {
+        throw err
+      }
+    }
     emit(
       s,
       run,

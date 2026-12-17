@@ -3,22 +3,24 @@ import { useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
   Check,
+  FilePlus2,
   GitCompareArrows,
   MessageSquare,
   SlidersHorizontal,
-  Sparkles,
+  Trash2,
   X,
 } from 'lucide-react'
-import { FLAGSHIP_META, FLAGSHIP_PRODUCTS, type FlagshipMeta } from '@/data/flagshipProducts'
+import type { PersistedProductRecord } from '@/api/productRegistryApi'
+import { FLAGSHIP_META, type FlagshipMeta } from '@/data/flagshipProducts'
 import type { Product } from '@/data/mock'
 import { cn } from '@/lib/utils'
 import { useStore } from '@/store'
 import { Button } from '@/components/ui/button'
 import { HeroShield3D, RotatingPlanOrb, Tilt3DCard } from '@/components/Visual3D'
 
-type GoalFilter = 'all' | 'Health' | 'Savings' | 'Protection'
+type GoalFilter = 'all' | 'Health' | 'Savings' | 'Protection' | 'Retirement'
 
-const FILTERS: { id: GoalFilter; label: string }[] = [
+const BASE_FILTERS: { id: GoalFilter; label: string }[] = [
   { id: 'all', label: 'All Plans' },
   { id: 'Health', label: 'Health' },
   { id: 'Savings', label: 'Savings' },
@@ -43,6 +45,75 @@ const CARD_COPY: Record<string, { summary: string; perks: [string, string] }> = 
     summary: 'Simple paper-light POS plan paying 5 guaranteed annual payouts plus a 7× lump sum.',
     perks: ['6%–30% Terminal Bonus', '100% GSV by Year 11'],
   },
+}
+
+function getAccentForType(type: Product['type']): FlagshipMeta['accent'] {
+  if (type === 'Health') return 'emerald'
+  if (type === 'Savings') return 'amber'
+  if (type === 'Retirement') return 'violet'
+  return 'indigo'
+}
+
+function getMetaForProduct(
+  product: Product,
+  customRecords: Record<string, PersistedProductRecord>,
+): {
+  accent: FlagshipMeta['accent']
+  badge: string
+  keyMetricLabel: string
+  keyMetricValue: string
+  summary: string
+  perks: [string, string]
+  comparison: FlagshipMeta['comparison']
+} {
+  const builtin = FLAGSHIP_META[product.id]
+  const copy = CARD_COPY[product.id]
+  if (builtin && copy) {
+    return {
+      accent: builtin.accent,
+      badge: builtin.badge,
+      keyMetricLabel: builtin.keyMetricLabel,
+      keyMetricValue: builtin.keyMetricValue,
+      summary: copy.summary,
+      perks: copy.perks,
+      comparison: builtin.comparison,
+    }
+  }
+
+  const ap = customRecords[product.id]?.agentProfile
+  if (ap) {
+    return {
+      accent: getAccentForType(product.type),
+      badge: ap.badge || product.type,
+      keyMetricLabel: ap.keyMetricLabel || 'Registered UIN',
+      keyMetricValue: ap.keyMetricValue || product.uin,
+      summary: ap.summary,
+      perks: [
+        ap.perks[0] ?? `Entry age ${ap.eligibility.entryAgeMin}–${ap.eligibility.entryAgeMax} yrs`,
+        ap.perks[1] ?? `Term ${ap.eligibility.policyTermMin}–${ap.eligibility.policyTermMax} yrs`,
+      ],
+      comparison: ap.comparison,
+    }
+  }
+
+  const docCount = product.sourceFiles?.length ?? 1
+  return {
+    accent: getAccentForType(product.type),
+    badge: `Registered · ${product.type}`,
+    keyMetricLabel: 'Registered UIN',
+    keyMetricValue: product.uin,
+    summary: `Custom ${product.type.toLowerCase()} plan registered from ${docCount} uploaded ${docCount === 1 ? 'document' : 'documents'} and persisted locally in Config Studio.`,
+    perks: [`${docCount} source ${docCount === 1 ? 'doc' : 'docs'} linked`, `${product.lob} · ${product.status}`],
+    comparison: {
+      coverType: `${product.type} (${product.lob})`,
+      payoutStyle: 'Configured from uploaded policy documentation',
+      riders: 'Editable in Product Config Studio',
+      surrenderLoan: 'Per extracted policy rules',
+      freeLook: '15 days (30 days online)',
+      gracePeriod: '30 days (Annual / HY)',
+      waitingPeriod: 'Per extracted policy terms',
+    },
+  }
 }
 
 const ACCENT: Record<
@@ -81,23 +152,29 @@ const ACCENT: Record<
 
 export default function ExplorePlans() {
   const navigate = useNavigate()
-  const { openProduct, products } = useStore()
+  const { openProduct, startNewProduct, deleteCustomProduct, products, customRecords } = useStore()
   const [goal, setGoal] = React.useState<GoalFilter>('all')
   const [compareIds, setCompareIds] = React.useState<string[]>([])
   const compareRef = React.useRef<HTMLDivElement>(null)
 
-  const liveFlagships = React.useMemo(
-    () => FLAGSHIP_PRODUCTS.map((fp) => products.find((p) => p.id === fp.id) ?? fp),
+  // Always show all 4 flagship plans PLUS any custom products registered locally
+  const livePlans = React.useMemo(
+    () => products.filter((p) => p.featured || p.custom),
     [products],
   )
 
-  const visiblePlans = liveFlagships.filter((p) => goal === 'all' || p.type === goal)
+  const hasRetirement = livePlans.some((p) => p.type === 'Retirement')
+  const filters = hasRetirement
+    ? [...BASE_FILTERS, { id: 'Retirement' as GoalFilter, label: 'Retirement' }]
+    : BASE_FILTERS
+
+  const visiblePlans = livePlans.filter((p) => goal === 'all' || p.type === goal)
 
   const toggleCompare = (id: string) =>
     setCompareIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
 
   const compareAll = () => {
-    setCompareIds(FLAGSHIP_PRODUCTS.map((p) => p.id))
+    setCompareIds(livePlans.map((p) => p.id))
     window.setTimeout(() => compareRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
   }
 
@@ -106,7 +183,12 @@ export default function ExplorePlans() {
     navigate('/workflow/configuration/basic')
   }
 
-  const comparedProducts = liveFlagships.filter((p) => compareIds.includes(p.id))
+  const registerNewProduct = () => {
+    startNewProduct()
+    navigate('/workflow/upload')
+  }
+
+  const comparedProducts = livePlans.filter((p) => compareIds.includes(p.id))
 
   return (
     <div className="flex flex-col gap-7 pb-10">
@@ -125,7 +207,7 @@ export default function ExplorePlans() {
           <div className="space-y-5 lg:col-span-7">
             <p className="inline-flex items-center gap-2 text-xs font-medium tracking-wide text-sky-200">
               <span className="size-1.5 rounded-full bg-emerald-400" />
-              IRDAI-Compliant LIC &amp; Aviva Plans
+              {livePlans.length} Registered IRDAI-Compliant Insurance Products
             </p>
 
             <h1 className="text-3xl font-bold tracking-tight text-white sm:text-[42px] sm:leading-[1.12]">
@@ -136,7 +218,7 @@ export default function ExplorePlans() {
             </h1>
 
             <p className="max-w-lg text-[15px] leading-relaxed text-slate-200/90">
-              Explore four trusted protection, health, and savings plans—simulate exact payouts interactively or get an AI-guided recommendation in under a minute.
+              Explore registered protection, health, and savings plans—simulate exact BaNCS payouts interactively or onboard a new insurance product directly from its policy documents.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -148,10 +230,10 @@ export default function ExplorePlans() {
               </Button>
               <Button
                 variant="outline"
-                onClick={() => navigate('/illustrations')}
-                className="h-11 rounded-xl border-white/25 bg-white/10 px-5 text-white backdrop-blur-md hover:bg-white/20 hover:text-white"
+                onClick={registerNewProduct}
+                className="h-11 rounded-xl border-white/25 bg-white/10 px-5 font-semibold text-white backdrop-blur-md hover:bg-white/20 hover:text-white"
               >
-                <Sparkles className="size-4" /> Get Instant Quote
+                <FilePlus2 className="size-4" /> Add New Product
               </Button>
             </div>
           </div>
@@ -165,7 +247,7 @@ export default function ExplorePlans() {
       {/* ---------- Clean Filter Bar ---------- */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Filter plans by category">
-          {FILTERS.map((f) => {
+          {filters.map((f) => {
             const active = goal === f.id
             return (
               <button
@@ -192,16 +274,15 @@ export default function ExplorePlans() {
           className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-semibold text-navy-800 ring-1 ring-slate-200 transition hover:bg-navy-50"
         >
           <GitCompareArrows className="size-3.5" />
-          {compareIds.length > 0 ? `Comparing ${compareIds.length} plans` : 'Compare All 4'}
+          {compareIds.length > 0 ? `Comparing ${compareIds.length} plans` : `Compare All ${livePlans.length}`}
         </button>
       </div>
 
-      {/* ---------- 4 Spacious, Clean 3D Plan Cards ---------- */}
+      {/* ---------- Registered Plan Cards (4 Built-In + Locally Registered Custom Products) ---------- */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2" aria-label="Featured Insurance Plans">
         {visiblePlans.map((product, idx) => {
-          const meta = FLAGSHIP_META[product.id]
+          const meta = getMetaForProduct(product, customRecords)
           const style = ACCENT[meta.accent]
-          const copy = CARD_COPY[product.id]
           const isCompared = compareIds.includes(product.id)
 
           return (
@@ -227,7 +308,7 @@ export default function ExplorePlans() {
                 <div className="flex flex-1 flex-col gap-5 p-6">
                   {/* Top Row: Rotating 3D Orb + Title + Category */}
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="flex min-w-0 items-center gap-3.5">
                       <RotatingPlanOrb accent={meta.accent} size="md" />
                       <div className="min-w-0">
                         <span className={cn('inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold', style.pill)}>
@@ -240,24 +321,40 @@ export default function ExplorePlans() {
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => toggleCompare(product.id)}
-                      aria-pressed={isCompared}
-                      className={cn(
-                        'inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors',
-                        isCompared
-                          ? style.activeCompare
-                          : 'border-slate-200 bg-white/80 text-slate-600 hover:bg-slate-50',
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => toggleCompare(product.id)}
+                        aria-pressed={isCompared}
+                        className={cn(
+                          'inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors',
+                          isCompared
+                            ? style.activeCompare
+                            : 'border-slate-200 bg-white/80 text-slate-600 hover:bg-slate-50',
+                        )}
+                      >
+                        {isCompared ? <Check className="size-3.5" /> : <GitCompareArrows className="size-3.5" />}
+                        {isCompared ? 'Added' : 'Compare'}
+                      </button>
+                      {product.custom && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCompareIds((prev) => prev.filter((x) => x !== product.id))
+                            deleteCustomProduct(product.id)
+                          }}
+                          title="Remove custom registered product"
+                          aria-label={`Remove ${product.name}`}
+                          className="inline-flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-white/80 text-slate-400 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                        >
+                          <Trash2 className="size-3.5" />
+                        </button>
                       )}
-                    >
-                      {isCompared ? <Check className="size-3.5" /> : <GitCompareArrows className="size-3.5" />}
-                      {isCompared ? 'Added' : 'Compare'}
-                    </button>
+                    </div>
                   </div>
 
                   {/* Single Clean Plain-English Sentence */}
-                  <p className="text-[14px] leading-relaxed text-slate-600">{copy.summary}</p>
+                  <p className="text-[14px] leading-relaxed text-slate-600">{meta.summary}</p>
 
                   {/* Single Signature Stat Bar + 2 Short Perks */}
                   <div className={cn('flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3', style.stat)}>
@@ -266,7 +363,7 @@ export default function ExplorePlans() {
                       <p className="text-lg font-bold tracking-tight">{meta.keyMetricValue}</p>
                     </div>
                     <div className="flex flex-col items-start gap-1 sm:items-end">
-                      {copy.perks.map((perk) => (
+                      {meta.perks.map((perk) => (
                         <span key={perk} className="inline-flex items-center gap-1.5 text-xs font-medium opacity-90">
                           <Check className="size-3.5 shrink-0" /> {perk}
                         </span>
@@ -308,14 +405,14 @@ export default function ExplorePlans() {
               Plan Comparison ({comparedProducts.length})
             </h2>
             <div className="flex items-center gap-2">
-              {comparedProducts.length < FLAGSHIP_PRODUCTS.length && (
+              {comparedProducts.length < livePlans.length && (
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={compareAll}
                   className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white"
                 >
-                  Show All 4
+                  Show All {livePlans.length}
                 </Button>
               )}
               <Button
@@ -345,11 +442,11 @@ export default function ExplorePlans() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {[
-                  { label: 'Best Feature', get: (p: Product) => FLAGSHIP_META[p.id].comparison.payoutStyle },
-                  { label: 'Riders', get: (p: Product) => FLAGSHIP_META[p.id].comparison.riders },
-                  { label: 'Liquidity', get: (p: Product) => FLAGSHIP_META[p.id].comparison.surrenderLoan },
-                  { label: 'Free-Look', get: (p: Product) => FLAGSHIP_META[p.id].comparison.freeLook },
-                  { label: 'Waiting Period', get: (p: Product) => FLAGSHIP_META[p.id].comparison.waitingPeriod },
+                  { label: 'Best Feature', get: (p: Product) => getMetaForProduct(p, customRecords).comparison.payoutStyle },
+                  { label: 'Riders', get: (p: Product) => getMetaForProduct(p, customRecords).comparison.riders },
+                  { label: 'Liquidity', get: (p: Product) => getMetaForProduct(p, customRecords).comparison.surrenderLoan },
+                  { label: 'Free-Look', get: (p: Product) => getMetaForProduct(p, customRecords).comparison.freeLook },
+                  { label: 'Waiting Period', get: (p: Product) => getMetaForProduct(p, customRecords).comparison.waitingPeriod },
                 ].map((row) => (
                   <tr key={row.label} className="hover:bg-slate-50/60">
                     <td className="bg-slate-50/40 px-5 py-3 font-medium text-slate-600">{row.label}</td>

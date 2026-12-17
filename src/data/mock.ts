@@ -15,6 +15,8 @@ export interface Product {
   updated: string
   status: ProductStatus
   featured?: boolean
+  custom?: boolean
+  sourceFiles?: string[]
 }
 
 export const DOC_CATEGORIES = [
