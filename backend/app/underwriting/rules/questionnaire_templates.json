@@ -1,0 +1,77 @@
+{
+  "template_version": "uw-q-v1.0.0",
+  "questions": [
+    {
+      "id": "occupation_class",
+      "section": "Occupation & Income",
+      "label": "Primary Occupation & Industry",
+      "type": "select",
+      "required": true,
+      "options": [
+        "Salaried - Corporate / IT / Finance",
+        "Salaried - Healthcare / Engineering",
+        "Self-Employed Professional",
+        "Business Owner / Trade",
+        "Hazardous / Industrial / Aviation"
+      ],
+      "help_text": "Used to evaluate occupational hazard classification."
+    },
+    {
+      "id": "tobacco_use",
+      "section": "Lifestyle",
+      "label": "Have you used tobacco or nicotine products in the last 36 months?",
+      "type": "radio",
+      "required": true,
+      "options": ["No", "Yes - Occasional", "Yes - Regular"]
+    },
+    {
+      "id": "alcohol_consumption",
+      "section": "Lifestyle",
+      "label": "Alcohol consumption frequency",
+      "type": "select",
+      "required": true,
+      "options": ["None", "Social / Occasional (< 4 units/week)", "Moderate (4-10 units/week)", "Heavy (> 10 units/week)"]
+    },
+    {
+      "id": "hazardous_avocations",
+      "section": "Lifestyle",
+      "label": "Do you participate in hazardous sports or avocations (mountaineering, scuba, motor racing, private aviation)?",
+      "type": "radio",
+      "required": true,
+      "options": ["No", "Yes"]
+    },
+    {
+      "id": "existing_life_cover_inr",
+      "section": "Insurance History",
+      "label": "Total existing life insurance Sum Assured across all insurers (₹)",
+      "type": "number",
+      "required": true,
+      "min": 0,
+      "placeholder": "0"
+    },
+    {
+      "id": "family_history_cardiac_cancer",
+      "section": "Medical & Family History",
+      "label": "Any immediate family history (parents/siblings) of cardiac disease, stroke, or cancer before age 60?",
+      "type": "radio",
+      "required": true,
+      "options": ["No", "Yes"]
+    },
+    {
+      "id": "hospitalization_past_5y",
+      "section": "Medical & Family History",
+      "label": "Have you been hospitalized or undergone surgery in the last 5 years?",
+      "type": "radio",
+      "required": true,
+      "options": ["No", "Yes"]
+    },
+    {
+      "id": "additional_disclosures",
+      "section": "Declarations",
+      "label": "Additional medical, travel, or financial disclosures (optional)",
+      "type": "textarea",
+      "required": false,
+      "placeholder": "Provide any clarifying context for the underwriter..."
+    }
+  ]
+}

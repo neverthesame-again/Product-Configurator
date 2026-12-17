@@ -1,0 +1,284 @@
+openapi: 3.1.0
+info:
+  title: Agentic AI Life Insurance Underwriting API
+  version: 1.0.0
+  description: >
+    Production-oriented Agentic Life Insurance Underwriting REST & SSE API.
+    Environment: DEMO / Synthetic Data Only.
+servers:
+  - url: http://localhost:8000
+    description: Local FastAPI development server
+security:
+  - BearerAuth: []
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ApplicationCreateRequest:
+      type: object
+      properties:
+        quote_id: { type: string, nullable: true }
+        demo_mode: { type: boolean, default: false }
+        customer_name: { type: string }
+        age: { type: integer, minimum: 18, maximum: 80 }
+        gender: { type: string, enum: [M, F, O] }
+        product_name: { type: string }
+        requested_sum_assured: { type: number, minimum: 100000 }
+        annual_premium: { type: number, minimum: 1000 }
+        declared_annual_income: { type: number, nullable: true }
+        hlv_multiplier: { type: number, nullable: true }
+    ConsentCreateRequest:
+      type: object
+      required: [application_id, consent_type, scope, purpose]
+      properties:
+        application_id: { type: string, format: uuid }
+        consent_type: { type: string, enum: [ITR_ACCESS, ABHA_MEDICAL, UNDERWRITING_PROCESSING] }
+        scope: { type: string }
+        purpose: { type: string }
+        expires_in_days: { type: integer, default: 30, minimum: 1, maximum: 365 }
+    StartWorkflowRequest:
+      type: object
+      properties:
+        simulation_speed: { type: number, default: 1.0, minimum: 0.25, maximum: 10.0 }
+        fault_mode:
+          type: string
+          enum: [none, itd_timeout, partial_download, expired_consent, missing_document, medical_error]
+          default: none
+        step: { type: string, nullable: true }
+    QuestionnaireSubmitRequest:
+      type: object
+      required: [answers]
+      properties:
+        answers:
+          type: object
+          additionalProperties: true
+    HumanReviewRequest:
+      type: object
+      required: [decision, rationale]
+      properties:
+        decision:
+          type: string
+          enum: [APPROVE_FOR_ISSUE, REQUEST_ADDITIONAL_INFO, COUNTER_OFFER, DECLINE]
+        rationale: { type: string, minLength: 5 }
+        conditions:
+          type: array
+          items: { type: string }
+        counter_offer_sum_assured: { type: number, nullable: true }
+    AgentProgressEvent:
+      type: object
+      properties:
+        id: { type: string }
+        event_type: { type: string }
+        application_id: { type: string }
+        agent_name: { type: string }
+        task: { type: string }
+        status: { type: string }
+        progress_percentage: { type: number }
+        message: { type: string }
+        timestamp: { type: string, format: date-time }
+        data: { type: object }
+paths:
+  /api/v1/auth/demo-token:
+    post:
+      summary: Issue local OAuth2/OIDC demo JWT (customer, underwriter, or admin)
+      security: []
+      responses:
+        '200': { description: Access token & principal metadata }
+  /api/v1/underwriting/applications:
+    post:
+      summary: Create (or retrieve by quote_id) an underwriting application
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplicationCreateRequest' }
+      responses:
+        '201': { description: Application created }
+  /api/v1/underwriting/applications/{id}:
+    get:
+      summary: Get full underwriting application state, steps, documents, summaries & indicators
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Application snapshot }
+        '403': { description: Forbidden (customer isolation) }
+        '404': { description: Not found }
+  /api/v1/underwriting/applications/{id}/start:
+    post:
+      summary: Start or resume LangGraph agentic underwriting workflow
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StartWorkflowRequest' }
+      responses:
+        '202': { description: Workflow started }
+  /api/v1/underwriting/applications/{id}/pause:
+    post:
+      summary: Pause active underwriting workflow
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Workflow paused }
+  /api/v1/underwriting/applications/{id}/resume:
+    post:
+      summary: Resume paused underwriting workflow
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '202': { description: Workflow resumed }
+  /api/v1/underwriting/applications/{id}/reset:
+    post:
+      summary: Reset demo underwriting application to initial screenshot state
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Application reset }
+  /api/v1/underwriting/applications/{id}/status:
+    get:
+      summary: Get current workflow progress, journey step statuses, and active agent
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Status summary }
+  /api/v1/consents:
+    post:
+      summary: Record explicit customer consent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConsentCreateRequest' }
+      responses:
+        '201': { description: Consent recorded }
+  /api/v1/consents/{application_id}:
+    get:
+      summary: List consent records for an application
+      parameters:
+        - { name: application_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Consent list }
+  /api/v1/consents/{id}/revoke:
+    post:
+      summary: Revoke a customer consent record
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Consent revoked }
+  /api/v1/income-tax/{application_id}/retrieve:
+    post:
+      summary: Trigger consent-gated Income Tax Retrieval, Extraction, and Financial Analysis pipeline
+      parameters:
+        - { name: application_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '202': { description: ITR pipeline started }
+        '403': { description: Missing or invalid ITR consent }
+  /api/v1/income-tax/{application_id}/documents:
+    get:
+      summary: Get ITR document download status and metadata
+      parameters:
+        - { name: application_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Document list }
+  /api/v1/income-tax/{application_id}/summary:
+    get:
+      summary: Get extracted 3-year ITR financial summary and deterministic underwriting indicators
+      parameters:
+        - { name: application_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Financial summary & indicators }
+  /api/v1/medical/{application_id}/retrieve:
+    post:
+      summary: Trigger consent-gated ABHA/ABDM medical records retrieval
+      parameters:
+        - { name: application_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '202': { description: Medical retrieval started }
+        '403': { description: Missing or invalid ABHA consent }
+  /api/v1/medical/{application_id}/summary:
+    get:
+      summary: Get structured medical records summary
+      parameters:
+        - { name: application_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Medical summary }
+  /api/v1/underwriting/{application_id}/questionnaire:
+    get:
+      summary: Get questionnaire template, AI follow-ups, and saved responses
+      parameters:
+        - { name: application_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Questionnaire payload }
+    post:
+      summary: Submit customer questionnaire answers and advance workflow
+      parameters:
+        - { name: application_id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuestionnaireSubmitRequest' }
+      responses:
+        '200': { description: Questionnaire saved }
+  /api/v1/agents/{application_id}/executions:
+    get:
+      summary: List all agent executions for an application
+      parameters:
+        - { name: application_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Agent execution list }
+  /api/v1/agents/executions/{execution_id}:
+    get:
+      summary: Inspect single agent execution details, evidence references, and errors
+      parameters:
+        - { name: execution_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Agent execution detail }
+  /api/v1/agents/executions/{execution_id}/retry:
+    post:
+      summary: Retry a failed agent execution
+      parameters:
+        - { name: execution_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '202': { description: Retry triggered }
+  /api/v1/underwriting/{application_id}/risk-assessment:
+    get:
+      summary: Get evidence-backed risk assessment dashboard data
+      parameters:
+        - { name: application_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Risk assessment }
+  /api/v1/underwriting/{application_id}/recommendation:
+    get:
+      summary: Get consolidated underwriting recommendation and human review status
+      parameters:
+        - { name: application_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Underwriting recommendation }
+  /api/v1/underwriting/{application_id}/human-review:
+    post:
+      summary: Submit authorized human underwriter review decision (underwriter/admin role only)
+      parameters:
+        - { name: application_id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HumanReviewRequest' }
+      responses:
+        '201': { description: Human review recorded }
+        '403': { description: Underwriter role required }
+  /api/v1/underwriting/{application_id}/events:
+    get:
+      summary: Server-Sent Events (SSE) stream of persisted real-time agent events
+      parameters:
+        - { name: application_id, in: path, required: true, schema: { type: string } }
+        - { name: after, in: query, required: false, schema: { type: integer } }
+        - { name: once, in: query, required: false, schema: { type: boolean } }
+      responses:
+        '200':
+          description: text/event-stream of AgentProgressEvent objects

@@ -274,6 +274,9 @@ export default function IllustrationsPage() {
         description="Agentic underwriting illustration: verify identity, recommend a product, assess medical and financial risk, and generate a quotation. Every agent decision is visible on the right."
         actions={
           <>
+            <Button variant="outline" onClick={() => navigate('/illustrations/demo/proposal')}>
+              Underwriting Demo
+            </Button>
             {!panelOpen && (
               <Button variant="outline" onClick={() => setPanelOpen(true)}>
                 <PanelRightOpen /> Agent activity
