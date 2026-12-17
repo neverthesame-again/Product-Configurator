@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ClipboardCheck, Ellipsis, FileText, Layers, PencilLine, Plus, Search, ShieldCheck, SlidersHorizontal } from 'lucide-react'
+import { Calculator, ClipboardCheck, Ellipsis, FileText, Layers, PencilLine, Plus, Search, ShieldCheck, SlidersHorizontal, Sparkles } from 'lucide-react'
 import type { Product } from '@/data/mock'
 import { formatDate } from '@/lib/utils'
 import { useStore } from '@/store'
@@ -67,9 +67,16 @@ export default function ProductSearch() {
       key: 'name',
       header: 'Product Name',
       cell: (p) => (
-        <button className="max-w-64 truncate text-left font-medium text-navy-800 hover:underline" onClick={() => open(p)} title={p.name}>
-          {p.name}
-        </button>
+        <div className="flex items-center gap-2">
+          <button className="max-w-60 truncate text-left font-medium text-navy-800 hover:underline" onClick={() => open(p)} title={p.name}>
+            {p.name}
+          </button>
+          {p.featured && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-cyan-200 bg-cyan-50 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-800">
+              <Sparkles className="size-2.5" /> Flagship
+            </span>
+          )}
+        </div>
       ),
     },
     { key: 'insurer', header: 'Insurer', cell: (p) => <span className="block max-w-56 truncate" title={p.insurer}>{p.insurer}</span> },
@@ -84,6 +91,11 @@ export default function ProductSearch() {
       align: 'right',
       cell: (p) => (
         <div className="flex justify-end gap-1">
+          {p.featured && (
+            <Button variant="secondary" size="sm" onClick={() => navigate(`/plans/${p.id}`)}>
+              <Calculator className="size-3.5" /> Simulate
+            </Button>
+          )}
           <Button variant="outline" size="sm" onClick={() => open(p)}>
             Configure
           </Button>
@@ -94,6 +106,11 @@ export default function ProductSearch() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              {p.featured && (
+                <DropdownMenuItem onSelect={() => navigate(`/plans/${p.id}`)}>
+                  <Calculator /> Interactive simulator
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onSelect={() => open(p)}>
                 <SlidersHorizontal /> Open configuration
               </DropdownMenuItem>
@@ -124,7 +141,7 @@ export default function ProductSearch() {
       />
 
       <section className="grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Summary metrics">
-        <SummaryCard label="Total Products" value={products.length} hint="Across 5 insurers" icon={<Layers />} />
+        <SummaryCard label="Total Products" value={products.length} hint="Includes 4 LIC & Aviva PDF plans" icon={<Layers />} />
         <SummaryCard label="Active" value={count('Active')} hint="Live in policy administration" icon={<ShieldCheck />} tone="success" />
         <SummaryCard label="In Review" value={count('In Review')} hint="Awaiting approval" icon={<ClipboardCheck />} tone="info" />
         <SummaryCard label="Draft" value={count('Draft')} hint="Configuration in progress" icon={<PencilLine />} tone="warning" />
@@ -159,7 +176,7 @@ export default function ProductSearch() {
             </div>
           </FormField>
           <FormField label="Product Type" htmlFor="filter-type">
-            <Select id="filter-type" value={draft.type} onValueChange={(v) => setDraft({ ...draft, type: v })} options={[{ value: 'all', label: 'All product types' }, 'Protection', 'Retirement', 'Savings']} />
+            <Select id="filter-type" value={draft.type} onValueChange={(v) => setDraft({ ...draft, type: v })} options={[{ value: 'all', label: 'All product types' }, 'Health', 'Protection', 'Savings', 'Retirement']} />
           </FormField>
           <FormField label="Line of Business" htmlFor="filter-lob">
             <Select id="filter-lob" value={draft.lob} onValueChange={(v) => setDraft({ ...draft, lob: v })} options={[{ value: 'all', label: 'All lines of business' }, 'Individual', 'Group']} />

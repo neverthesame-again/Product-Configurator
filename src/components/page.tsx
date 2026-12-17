@@ -166,14 +166,14 @@ const ICON_TONE: Record<Tone, string> = {
 
 export function SummaryCard({ label, value, hint, icon, tone = 'neutral' }: SummaryCardProps) {
   return (
-    <div className="flex items-start justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3">
+    <div className="card-lift flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5">
       <div className="min-w-0">
         <p className="truncate text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
         <p className="mt-1 text-2xl font-semibold leading-7 tabular-nums text-navy-900">{value}</p>
         {hint && <p className="mt-0.5 truncate text-xs text-slate-500">{hint}</p>}
       </div>
       {icon && (
-        <div className={cn('flex size-8 shrink-0 items-center justify-center rounded-md [&_svg]:size-4', ICON_TONE[tone])}>
+        <div className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg [&_svg]:size-4', ICON_TONE[tone])}>
           {icon}
         </div>
       )}

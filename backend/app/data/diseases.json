@@ -1,0 +1,39 @@
+{
+  "_note": "Demo underwriting questionnaire. emr_points = extra mortality rating points. decision_hint overrides the EMR total: DECLINE -> Decline, MANUAL -> Manual Review, POSTPONE -> Manual Review (postpone 12 months).",
+  "diseases": [
+    { "code": "HTN_CTRL", "name": "Hypertension (controlled)", "system": "Cardiovascular", "emr_points": 25, "decision_hint": null },
+    { "code": "CAD", "name": "Coronary artery disease / angioplasty", "system": "Cardiovascular", "emr_points": 150, "decision_hint": null },
+    { "code": "MI_HISTORY", "name": "Heart attack (history)", "system": "Cardiovascular", "emr_points": 0, "decision_hint": "DECLINE" },
+
+    { "code": "T2DM", "name": "Type 2 diabetes (controlled)", "system": "Endocrine", "emr_points": 50, "decision_hint": null },
+    { "code": "T1DM", "name": "Type 1 diabetes", "system": "Endocrine", "emr_points": 100, "decision_hint": null },
+    { "code": "THYROID", "name": "Thyroid disorder", "system": "Endocrine", "emr_points": 5, "decision_hint": null },
+    { "code": "HYPERLIPID", "name": "Hyperlipidemia", "system": "Endocrine", "emr_points": 15, "decision_hint": null },
+
+    { "code": "ASTHMA_MILD", "name": "Asthma (mild)", "system": "Respiratory", "emr_points": 15, "decision_hint": null },
+    { "code": "COPD", "name": "COPD", "system": "Respiratory", "emr_points": 100, "decision_hint": null },
+    { "code": "TB_TREATED", "name": "Tuberculosis (treated more than 2 years ago)", "system": "Respiratory", "emr_points": 0, "decision_hint": null },
+
+    { "code": "EPILEPSY", "name": "Epilepsy", "system": "Nervous system", "emr_points": 50, "decision_hint": null },
+    { "code": "STROKE_TIA", "name": "Stroke / TIA", "system": "Nervous system", "emr_points": 0, "decision_hint": "POSTPONE" },
+
+    { "code": "DEPRESSION", "name": "Depression / anxiety (treated)", "system": "Mental health", "emr_points": 25, "decision_hint": null },
+    { "code": "BIPOLAR_SCZ", "name": "Bipolar disorder / schizophrenia", "system": "Mental health", "emr_points": 0, "decision_hint": "MANUAL" },
+
+    { "code": "FATTY_LIVER", "name": "Fatty liver", "system": "GI / Hepatic", "emr_points": 15, "decision_hint": null },
+    { "code": "HEP_BC", "name": "Hepatitis B / C", "system": "GI / Hepatic", "emr_points": 75, "decision_hint": null },
+    { "code": "CIRRHOSIS", "name": "Cirrhosis", "system": "GI / Hepatic", "emr_points": 0, "decision_hint": "DECLINE" },
+
+    { "code": "KIDNEY_STONES", "name": "Kidney stones", "system": "Renal", "emr_points": 0, "decision_hint": null },
+    { "code": "CKD", "name": "Chronic kidney disease", "system": "Renal", "emr_points": 0, "decision_hint": "DECLINE" },
+
+    { "code": "BENIGN_TUMOUR", "name": "Benign tumour", "system": "Oncology", "emr_points": 25, "decision_hint": null },
+    { "code": "CANCER_REMISSION", "name": "Cancer (in remission more than 5 years)", "system": "Oncology", "emr_points": 0, "decision_hint": "MANUAL" },
+    { "code": "CANCER_ACTIVE", "name": "Cancer (active or recent)", "system": "Oncology", "emr_points": 0, "decision_hint": "DECLINE" },
+
+    { "code": "RA", "name": "Rheumatoid arthritis", "system": "Musculoskeletal", "emr_points": 50, "decision_hint": null },
+    { "code": "GOUT", "name": "Gout", "system": "Musculoskeletal", "emr_points": 10, "decision_hint": null },
+
+    { "code": "HIV", "name": "HIV", "system": "Infectious disease", "emr_points": 0, "decision_hint": "DECLINE" }
+  ]
+}

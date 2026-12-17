@@ -1,4 +1,5 @@
-/* Mock data for the demo. All insurers, products and UINs are fictional. */
+/* Product catalogue & extracted policy configurations. Flagship LIC & Aviva products are sourced from their official Policy Document PDFs. */
+import { FLAGSHIP_CONFIGS, FLAGSHIP_PRODUCTS, getFlagshipSummary, getFlagshipValidation } from './flagshipProducts'
 
 export type Row = Record<string, string>
 
@@ -9,10 +10,11 @@ export interface Product {
   name: string
   insurer: string
   uin: string
-  type: 'Protection' | 'Retirement' | 'Savings'
+  type: 'Protection' | 'Health' | 'Retirement' | 'Savings'
   lob: 'Individual' | 'Group'
   updated: string
   status: ProductStatus
+  featured?: boolean
 }
 
 export const DOC_CATEGORIES = [
@@ -40,6 +42,8 @@ const PR = 'Proposal Form'
 const CL = 'Claim Document'
 
 export const PRODUCTS: Product[] = [
+  ...FLAGSHIP_PRODUCTS,
+  { id: 'p-lic-raksha', name: "LIC's Jeevan Raksha (Plan 894)", insurer: 'Life Insurance Corporation of India', uin: '512N368V01', type: 'Protection', lob: 'Individual', updated: '2026-12-17', status: 'Active' },
   { id: 'p-101', name: 'Meridian Secure Term Plus', insurer: 'Meridian Life Insurance Co. Ltd.', uin: '142N087V02', type: 'Protection', lob: 'Individual', updated: '2026-12-11', status: 'Active' },
   { id: 'p-102', name: 'Meridian Group Term Shield', insurer: 'Meridian Life Insurance Co. Ltd.', uin: '142N091V01', type: 'Protection', lob: 'Group', updated: '2026-12-09', status: 'In Review' },
   { id: 'p-103', name: 'Northstar Guaranteed Pension Plan', insurer: 'Northstar Life Assurance Ltd.', uin: '167N054V03', type: 'Retirement', lob: 'Individual', updated: '2026-12-08', status: 'Active' },
@@ -84,7 +88,7 @@ export const BASIC_FIELDS: BasicField[] = [
   { key: 'uin', label: 'UIN', kind: 'text', doc: PF, page: '1' },
   { key: 'launchDate', label: 'Launch Date', kind: 'date', doc: PF, page: '2' },
   { key: 'approvedOn', label: 'Approved On', kind: 'date', doc: PF, page: '2' },
-  { key: 'type', label: 'Product Type', kind: 'select', options: ['Protection', 'Retirement', 'Savings'], doc: PF, page: '3' },
+  { key: 'type', label: 'Product Type', kind: 'select', options: ['Protection', 'Health', 'Retirement', 'Savings'], doc: PF, page: '3' },
   { key: 'lob', label: 'Line of Business', kind: 'select', options: ['Individual', 'Group'], doc: PF, page: '3' },
   { key: 'unitLinked', label: 'Unit Linked', kind: 'select', options: ['ULIP', 'Non-ULIP'], doc: PF, page: '3' },
   { key: 'participation', label: 'Participation Type', kind: 'select', options: ['Participating', 'Non-Participating'], doc: PF, page: '3' },
@@ -302,6 +306,8 @@ export interface ProductConfig {
 }
 
 export function createConfig(product: Product): ProductConfig {
+  const flagship = FLAGSHIP_CONFIGS[product.id]
+  if (flagship) return structuredClone(flagship)
   return structuredClone({
     basic: {
       insurer: product.insurer,
@@ -340,6 +346,8 @@ export interface ValidationField {
 }
 
 export function createValidation(product: Product, allVerified = false): ValidationField[] {
+  const flagship = getFlagshipValidation(product.id, allVerified)
+  if (flagship) return flagship
   const v = (field: string, value: string, sourceDoc: string, page: string, status: FieldStatus, note?: string): ValidationField => ({
     id: `vf-${field}`.replace(/\s+/g, '-').toLowerCase(), field, value, sourceDoc, page, status: allVerified ? 'Verified' : status, note: allVerified ? undefined : note,
   })
@@ -486,9 +494,10 @@ export const DOC_SUMMARIES: Record<DocCategory, DocSummary> = {
 }
 
 export const SAMPLE_DOCS: Omit<WorkflowDoc, 'id'>[] = [
-  { name: 'iProtect_Term_Advantage_File_and_Use.pdf', category: 'Product Filing Document', size: 4_824_000, status: 'Queued', progress: 0 },
-  { name: 'iProtect_Proposal_Form_v3.pdf', category: 'Proposal Form', size: 1_236_000, status: 'Queued', progress: 0 },
-  { name: 'Claims_Processing_Manual_Term.docx', category: 'Claim Document', size: 862_000, status: 'Queued', progress: 0 },
+  { name: "Sample Policy Document_LIC's Jeevan Arogya_UIN_512N266V03_2020-21.pdf", category: 'Policy Document', size: 2_840_000, status: 'Queued', progress: 0 },
+  { name: "LIC's Bima Jyoti_UIN_512N339V01_Policy_Document.pdf", category: 'Policy Document', size: 1_920_000, status: 'Queued', progress: 0 },
+  { name: 'Aviva_Life_Shield_Premium_UIN_122N136V01_Policy_Document.pdf', category: 'Policy Document', size: 2_380_000, status: 'Queued', progress: 0 },
+  { name: 'POS_Aviva_Dhan_Suraksha_Policy_Document.pdf', category: 'Policy Document', size: 1_640_000, status: 'Queued', progress: 0 },
 ]
 
 export const ACCEPTED_EXTENSIONS = ['pdf', 'docx', 'doc', 'xlsx', 'png', 'jpg', 'jpeg', 'tif', 'tiff']
@@ -506,6 +515,10 @@ export function guessCategory(fileName: string): DocCategory {
 /* ---------- Repository (documents across products) ---------- */
 
 export const REPOSITORY: Row[] = [
+  { id: 'd-f1', name: "Sample Policy Document_LIC's Jeevan Arogya_UIN_512N266V03_2020-21.pdf", category: 'Policy Document', product: "LIC's Jeevan Arogya", size: '2.8 MB', pages: '31', uploaded: '2026-12-17', by: 'Vishnu Kosuru', status: 'Processed' },
+  { id: 'd-f2', name: "LIC's Bima Jyoti_UIN_512N339V01_Policy_Document.pdf", category: 'Policy Document', product: "LIC's Bima Jyoti", size: '1.9 MB', pages: '17', uploaded: '2026-12-17', by: 'Vishnu Kosuru', status: 'Processed' },
+  { id: 'd-f3', name: 'Aviva_Life_Shield_Premium_UIN_122N136V01_Policy_Document.pdf', category: 'Policy Document', product: 'Aviva Life Shield Premium', size: '2.4 MB', pages: '27', uploaded: '2026-12-17', by: 'Vishnu Kosuru', status: 'Processed' },
+  { id: 'd-f4', name: 'POS_Aviva_Dhan_Suraksha_Policy_Document.pdf', category: 'Policy Document', product: 'POS-Aviva Dhan Suraksha', size: '1.6 MB', pages: '17', uploaded: '2026-12-17', by: 'Vishnu Kosuru', status: 'Needs Review' },
   { id: 'd-1', name: 'Secure_Term_Plus_File_and_Use.pdf', category: 'Product Filing Document', product: 'Meridian Secure Term Plus', size: '5.1 MB', pages: '58', uploaded: '2026-12-11', by: 'Vishnu Kosuru', status: 'Processed' },
   { id: 'd-2', name: 'Secure_Term_Plus_Proposal.pdf', category: 'Proposal Form', product: 'Meridian Secure Term Plus', size: '1.3 MB', pages: '12', uploaded: '2026-12-11', by: 'Vishnu Kosuru', status: 'Processed' },
   { id: 'd-3', name: 'Group_Term_Shield_Filing.pdf', category: 'Product Filing Document', product: 'Meridian Group Term Shield', size: '3.8 MB', pages: '41', uploaded: '2026-12-09', by: 'Ananya Rao', status: 'Processed' },
@@ -522,6 +535,10 @@ export const REPOSITORY: Row[] = [
 
 /** Summary for a document, with product identity values taken from the open product. */
 export function getSummary(category: DocCategory, product: Product | null): DocSummary {
+  if (product) {
+    const flagship = getFlagshipSummary(product.id, category)
+    if (flagship) return flagship
+  }
   const base = DOC_SUMMARIES[category]
   if (!product) return base
   return {
