@@ -57,6 +57,19 @@ export class PremiumScriptError extends Error {
 
 const LOCAL_FALLBACK_BASE = '/api/local-premium-scripts'
 
+/** Maps front-end flagship route IDs to built-in `calculation-service/premium-scripts/` folder codes. */
+const BUILTIN_SCRIPT_CODE_ALIASES: Record<string, string> = {
+  'aviva-life-shield-premium': 'AVIVA-LSP',
+  'aviva-shield-premium': 'AVIVA-LSP',
+  'pos-aviva-dhan-suraksha': 'AVIVA-DS',
+  'lic-bima-jyoti': 'LIC-BJ',
+  'lic-jeevan-raksha': 'LIC-894',
+}
+
+export function resolveScriptCode(code: string): string {
+  return BUILTIN_SCRIPT_CODE_ALIASES[code] ?? code
+}
+
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<{ ok: boolean; status: number; body: unknown; data?: T }> {
   const res = await fetch(url, {
     ...init,
@@ -122,7 +135,7 @@ export function buildProductMeta(record: PersistedProductRecord) {
 }
 
 export const premiumScriptApi = {
-  get: (code: string) => request<PremiumScript>(`/${encodeURIComponent(code)}`),
+  get: (code: string) => request<PremiumScript>(`/${encodeURIComponent(resolveScriptCode(code))}`),
 
   /**
    * Saves a product's Vertex AI script (`premium.groovy`) and optional Claude Haiku
@@ -130,13 +143,14 @@ export const premiumScriptApi = {
    */
   async save(record: PersistedProductRecord, script: string, haikuScript?: string | null): Promise<PremiumScript> {
     const meta = buildProductMeta(record)
-    const saved = await request<PremiumScript>(`/${encodeURIComponent(record.product.id)}`, {
+    const targetCode = resolveScriptCode(record.product.id)
+    const saved = await request<PremiumScript>(`/${encodeURIComponent(targetCode)}`, {
       method: 'PUT',
       body: JSON.stringify({ script, haiku_script: haikuScript ?? undefined, product: meta }),
     })
     // Also persist haiku-premium.groovy on disk via local middleware if primary was Java (:8081)
     if (haikuScript) {
-      void fetchJson(`${LOCAL_FALLBACK_BASE}/${encodeURIComponent(record.product.id)}`, {
+      void fetchJson(`${LOCAL_FALLBACK_BASE}/${encodeURIComponent(targetCode)}`, {
         method: 'PUT',
         body: JSON.stringify({ script, haiku_script: haikuScript, product: meta }),
       }).catch(() => {})
@@ -145,14 +159,14 @@ export const premiumScriptApi = {
   },
 
   calculate: (req: PremiumCalcRequest) =>
-    request<PremiumCalcResponse>(`/${encodeURIComponent(req.product_code)}/calculate`, {
+    request<PremiumCalcResponse>(`/${encodeURIComponent(resolveScriptCode(req.product_code))}/calculate`, {
       method: 'POST',
       body: JSON.stringify(req),
     }),
 
   /** Simulates either the unsaved script in the editor or the saved Groovy script on disk. */
   simulate: (req: PremiumSimulationRequest) =>
-    request<PremiumCalcResponse>(`/${encodeURIComponent(req.product_code)}/simulate`, {
+    request<PremiumCalcResponse>(`/${encodeURIComponent(resolveScriptCode(req.product_code))}/simulate`, {
       method: 'POST',
       body: JSON.stringify(req),
     }),
@@ -163,7 +177,7 @@ export const premiumScriptApi = {
     payload: { script?: string; product?: ReturnType<typeof buildProductMeta> },
   ) =>
     request<ConfidenceSuiteResponse>(
-      `/${encodeURIComponent(code)}/confidence-suite`,
+      `/${encodeURIComponent(resolveScriptCode(code))}/confidence-suite`,
       {
         method: 'POST',
         body: JSON.stringify(payload),
@@ -182,7 +196,7 @@ export const premiumScriptApi = {
     },
   ) =>
     request<DeviationAnalysisResponse>(
-      `/${encodeURIComponent(code)}/deviation-analysis`,
+      `/${encodeURIComponent(resolveScriptCode(code))}/deviation-analysis`,
       {
         method: 'POST',
         body: JSON.stringify(payload),
@@ -200,7 +214,7 @@ export const premiumScriptApi = {
     },
   ) =>
     request<DeviationAnalysisResponse>(
-      `/${encodeURIComponent(code)}/live-verify`,
+      `/${encodeURIComponent(resolveScriptCode(code))}/live-verify`,
       {
         method: 'POST',
         body: JSON.stringify(payload),

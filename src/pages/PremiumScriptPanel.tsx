@@ -17,6 +17,7 @@ import {
   buildProductMeta,
   premiumScriptApi,
   PremiumScriptError,
+  resolveScriptCode,
   type ConfidenceSuiteResponse,
 } from '@/api/premiumScriptApi'
 import type { PremiumCalcResponse } from '@/api/calculationApi'
@@ -95,7 +96,7 @@ export function PremiumScriptPanel() {
     setScript('')
     setHaikuScript('')
     setBuiltIn(false)
-    setFilePath(`calculation-service/premium-scripts/${code}/premium.groovy`)
+    setFilePath(`calculation-service/premium-scripts/${resolveScriptCode(code)}/premium.groovy`)
     setStatus(null)
     setSimResult(null)
     setSimError(null)
@@ -109,7 +110,7 @@ export function PremiumScriptPanel() {
         setScript(saved.script)
         setHaikuScript(saved.haiku_script ?? haikuDraft)
         setBuiltIn(saved.built_in)
-        setFilePath(saved.file_path ?? `calculation-service/premium-scripts/${code}/premium.groovy`)
+        setFilePath(saved.file_path ?? `calculation-service/premium-scripts/${resolveScriptCode(code)}/premium.groovy`)
       })
       .catch((err) => {
         if (cancelled) return
