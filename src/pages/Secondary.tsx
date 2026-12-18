@@ -13,12 +13,29 @@ import { DataTable, type Column } from '@/components/data-table'
 
 export function DocumentRepository() {
   const navigate = useNavigate()
-  const { startNewProduct } = useStore()
+  const { startNewProduct, customRecords } = useStore()
   const [q, setQ] = React.useState('')
   const [category, setCategory] = React.useState('all')
   const [status, setStatus] = React.useState('all')
 
-  const rows = REPOSITORY.filter((d) => {
+  const allDocs: Row[] = React.useMemo(() => {
+    const customDocs: Row[] = Object.values(customRecords).flatMap((rec) =>
+      rec.docs.map((d) => ({
+        id: d.id,
+        name: d.name,
+        category: d.category,
+        product: rec.product.name,
+        pages: String(Math.max(8, Math.round(d.size / 95_000))),
+        size: `${(d.size / (1024 * 1024)).toFixed(2)} MB`,
+        uploaded: rec.product.updated,
+        by: 'Vishnu Kosuru',
+        status: 'Processed',
+      })),
+    )
+    return [...customDocs, ...REPOSITORY]
+  }, [customRecords])
+
+  const rows = allDocs.filter((d) => {
     if (category !== 'all' && d.category !== category) return false
     if (status !== 'all' && d.status !== status) return false
     const s = q.trim().toLowerCase()
@@ -48,8 +65,8 @@ export function DocumentRepository() {
   return (
     <>
       <PageHeader
-        breadcrumbs={[{ label: 'Home', to: '/dashboard' }, { label: 'Document Repository' }]}
-        title="Document Repository"
+        breadcrumbs={[{ label: 'Home', to: '/explore' }, { label: 'Document Vault' }]}
+        title="Document Vault"
         description="All documents uploaded for AI extraction, across products."
         actions={
           <Button onClick={() => { startNewProduct(); navigate('/workflow/upload') }}>
@@ -58,10 +75,10 @@ export function DocumentRepository() {
         }
       />
       <section className="grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Summary metrics">
-        <SummaryCard label="Total Documents" value={REPOSITORY.length} />
-        <SummaryCard label="Processed" value={REPOSITORY.filter((d) => d.status === 'Processed').length} tone="success" />
-        <SummaryCard label="Needs Review" value={REPOSITORY.filter((d) => d.status === 'Needs Review').length} tone="warning" />
-        <SummaryCard label="Failed" value={REPOSITORY.filter((d) => d.status === 'Failed').length} tone="danger" />
+        <SummaryCard label="Total Documents" value={allDocs.length} />
+        <SummaryCard label="Processed" value={allDocs.filter((d) => d.status === 'Processed').length} tone="success" />
+        <SummaryCard label="Needs Review" value={allDocs.filter((d) => d.status === 'Needs Review').length} tone="warning" />
+        <SummaryCard label="Failed" value={allDocs.filter((d) => d.status === 'Failed').length} tone="danger" />
       </section>
       <FilterPanel
         actions={
@@ -121,7 +138,7 @@ export function Approvals() {
   return (
     <>
       <PageHeader
-        breadcrumbs={[{ label: 'Home', to: '/dashboard' }, { label: 'Approvals' }]}
+        breadcrumbs={[{ label: 'Home', to: '/explore' }, { label: 'Approvals' }]}
         title="Approvals"
         description="Product configurations submitted for approval and their decisions."
       />
@@ -160,7 +177,7 @@ export function Approvals() {
 export function SettingsPage() {
   const { notify } = useStore()
   const [s, setS] = React.useState({
-    org: 'Meridian Life Insurance Co. Ltd.',
+    org: 'CoverNova Insurance Studio',
     regulator: 'IRDAI',
     currency: 'INR (₹)',
     confidence: '80',
@@ -175,7 +192,7 @@ export function SettingsPage() {
   return (
     <>
       <PageHeader
-        breadcrumbs={[{ label: 'Home', to: '/dashboard' }, { label: 'Settings' }]}
+        breadcrumbs={[{ label: 'Home', to: '/explore' }, { label: 'Settings' }]}
         title="Settings"
         description="Workspace preferences for extraction, validation and approvals."
         actions={

@@ -1,0 +1,215 @@
+{
+  "_note": "MOCK eKYC data. The six listed profiles are fixed; any other valid Aadhaar number gets a stable profile generated from generated_pool (same number, same profile). Date of birth is derived at runtime from age, so the age is stable over time.",
+  "profiles": [
+    {
+      "number": "246813579026",
+      "name": "Arjun Mehta",
+      "gender": "M",
+      "age": 24,
+      "days_past_birthday": 120,
+      "scenario": "Young professional",
+      "address": {
+        "house": "Flat 12, Sunrise Residency",
+        "street": "Baner Road",
+        "locality": "Baner",
+        "district": "Pune",
+        "state": "Maharashtra",
+        "pin": "411045"
+      }
+    },
+    {
+      "number": "385729104635",
+      "name": "Karthik Subramanian",
+      "gender": "M",
+      "age": 38,
+      "days_past_birthday": 45,
+      "scenario": "Mid-career, high-SA case",
+      "address": {
+        "house": "14/3, Lake View Apartments",
+        "street": "Adyar Main Road",
+        "locality": "Adyar",
+        "district": "Chennai",
+        "state": "Tamil Nadu",
+        "pin": "600020"
+      }
+    },
+    {
+      "number": "472938461053",
+      "name": "Sandeep Verma",
+      "gender": "M",
+      "age": 47,
+      "days_past_birthday": 200,
+      "scenario": "Above entry age for some products",
+      "address": {
+        "house": "B-221, Gomti Enclave",
+        "street": "Vibhuti Khand",
+        "locality": "Gomti Nagar",
+        "district": "Lucknow",
+        "state": "Uttar Pradesh",
+        "pin": "226010"
+      }
+    },
+    {
+      "number": "587164029352",
+      "name": "Meera Nair",
+      "gender": "F",
+      "age": 58,
+      "days_past_birthday": 80,
+      "scenario": "Senior applicant",
+      "address": {
+        "house": "Villa 7, Palm Grove",
+        "street": "Panampilly Nagar",
+        "locality": "Kadavanthra",
+        "district": "Ernakulam",
+        "state": "Kerala",
+        "pin": "682036"
+      }
+    },
+    {
+      "number": "673849152605",
+      "name": "Harbans Singh Gill",
+      "gender": "M",
+      "age": 67,
+      "days_past_birthday": 150,
+      "scenario": "Retiree - no eligible product (edge case)",
+      "address": {
+        "house": "H.No. 410, Sector 32-A",
+        "street": "Chandigarh Road",
+        "locality": "Model Town",
+        "district": "Ludhiana",
+        "state": "Punjab",
+        "pin": "141010"
+      }
+    },
+    {
+      "number": "319427586149",
+      "name": "Ananya Bose",
+      "gender": "F",
+      "age": 31,
+      "days_past_birthday": 20,
+      "scenario": "Female applicant",
+      "address": {
+        "house": "Flat 5C, Green Court",
+        "street": "Salt Lake Sector V",
+        "locality": "Bidhannagar",
+        "district": "North 24 Parganas",
+        "state": "West Bengal",
+        "pin": "700091"
+      }
+    }
+  ],
+  "generated_pool": {
+    "age_range": {
+      "min": 21,
+      "max": 60
+    },
+    "first_names_m": [
+      "Rahul",
+      "Vikram",
+      "Amit",
+      "Suresh",
+      "Anil",
+      "Manoj",
+      "Deepak",
+      "Nitin",
+      "Ravi",
+      "Sanjay",
+      "Pradeep",
+      "Kiran"
+    ],
+    "first_names_f": [
+      "Priya",
+      "Neha",
+      "Sunita",
+      "Kavita",
+      "Pooja",
+      "Anjali",
+      "Rekha",
+      "Swati",
+      "Divya",
+      "Lakshmi",
+      "Shweta",
+      "Radha"
+    ],
+    "last_names": [
+      "Sharma",
+      "Patel",
+      "Reddy",
+      "Iyer",
+      "Khan",
+      "Das",
+      "Joshi",
+      "Mishra",
+      "Nair",
+      "Gupta",
+      "Singh",
+      "Kulkarni"
+    ],
+    "places": [
+      {
+        "house": "Flat 4B, Sai Heights",
+        "street": "Link Road",
+        "locality": "Andheri East",
+        "district": "Mumbai",
+        "state": "Maharashtra",
+        "pin_prefix": "4000"
+      },
+      {
+        "house": "No. 22, Green Park Layout",
+        "street": "MG Road",
+        "locality": "Indiranagar",
+        "district": "Bengaluru Urban",
+        "state": "Karnataka",
+        "pin_prefix": "5600"
+      },
+      {
+        "house": "H-18, Sector 21",
+        "street": "Ring Road",
+        "locality": "Dwarka",
+        "district": "New Delhi",
+        "state": "Delhi",
+        "pin_prefix": "1100"
+      },
+      {
+        "house": "7/2, Anna Salai Residency",
+        "street": "Anna Salai",
+        "locality": "T Nagar",
+        "district": "Chennai",
+        "state": "Tamil Nadu",
+        "pin_prefix": "6000"
+      },
+      {
+        "house": "Plot 31, Jubilee Enclave",
+        "street": "Road No. 36",
+        "locality": "Jubilee Hills",
+        "district": "Hyderabad",
+        "state": "Telangana",
+        "pin_prefix": "5000"
+      },
+      {
+        "house": "Block C-9, Lake Town",
+        "street": "VIP Road",
+        "locality": "Lake Town",
+        "district": "Kolkata",
+        "state": "West Bengal",
+        "pin_prefix": "7000"
+      },
+      {
+        "house": "B-14, Shivaji Nagar",
+        "street": "FC Road",
+        "locality": "Shivaji Nagar",
+        "district": "Pune",
+        "state": "Maharashtra",
+        "pin_prefix": "4110"
+      },
+      {
+        "house": "22, Satellite Park",
+        "street": "Satellite Road",
+        "locality": "Satellite",
+        "district": "Ahmedabad",
+        "state": "Gujarat",
+        "pin_prefix": "3800"
+      }
+    ]
+  }
+}

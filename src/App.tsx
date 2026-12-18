@@ -1,6 +1,11 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from '@/components/layout'
 import { WorkflowIndex } from '@/components/workflow'
+import ExplorePlans from '@/pages/ExplorePlans'
+import PlanDetail from '@/pages/PlanDetail'
+import InsuranceAdvisor from '@/pages/InsuranceAdvisor'
+import IllustrationsPage from '@/pages/illustrations/IllustrationsPage'
+import UnderwritingWorkspacePage from '@/underwriting/pages/UnderwritingWorkspacePage'
 import Dashboard from '@/pages/Dashboard'
 import ProductSearch from '@/pages/ProductSearch'
 import UploadDocuments from '@/pages/UploadDocuments'
@@ -16,7 +21,13 @@ export default function App() {
   return (
     <Routes>
       <Route element={<AppShell />}>
-        <Route index element={<Navigate to="/products" replace />} />
+        <Route index element={<Navigate to="/explore" replace />} />
+        <Route path="explore" element={<ExplorePlans />} />
+        <Route path="plans/:id" element={<PlanDetail />} />
+        <Route path="advisor" element={<InsuranceAdvisor />} />
+        <Route path="illustrations" element={<IllustrationsPage />} />
+        <Route path="illustrations/demo/proposal" element={<UnderwritingWorkspacePage />} />
+        <Route path="illustrations/:quoteId/proposal" element={<UnderwritingWorkspacePage />} />
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="products" element={<ProductSearch />} />
         <Route path="workflow" element={<WorkflowIndex />} />
@@ -31,7 +42,7 @@ export default function App() {
         <Route path="illustrations" element={<IllustrationsPage />} />
         <Route path="illustrations/:quoteId/proposal" element={<ProposalPlaceholderPage />} />
         <Route path="settings" element={<SettingsPage />} />
-        <Route path="*" element={<Navigate to="/products" replace />} />
+        <Route path="*" element={<Navigate to="/explore" replace />} />
       </Route>
     </Routes>
   )

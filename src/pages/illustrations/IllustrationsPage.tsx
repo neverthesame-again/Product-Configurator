@@ -57,26 +57,26 @@ function StepSection({ id, n, title, description, locked, done, children }: {
       id={id}
       aria-labelledby={`${id}-title`}
       aria-disabled={locked || undefined}
-      className={cn('scroll-mt-5 rounded-lg border bg-white', locked ? 'border-dashed border-slate-300 bg-slate-50/70' : 'border-slate-200')}
+      className={cn('scroll-mt-5 overflow-hidden rounded-xl border bg-white shadow-xs', locked ? 'border-dashed border-slate-300 bg-slate-50/70' : 'border-slate-200/90')}
     >
-      <header className="flex items-center gap-3 px-5 py-3.5">
+      <header className="flex items-center gap-3 px-5 py-4">
         <span
           className={cn(
             'flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
-            done ? 'bg-emerald-600 text-white' : locked ? 'bg-slate-200 text-slate-500' : 'bg-navy-800 text-white',
+            done ? 'bg-emerald-600 text-white' : locked ? 'bg-slate-200 text-slate-500' : 'bg-navy-900 text-white',
           )}
           aria-hidden
         >
           {done ? <Check className="size-4" /> : locked ? <Lock className="size-3.5" /> : n}
         </span>
         <div className="min-w-0 flex-1">
-          <h2 id={`${id}-title`} className={cn('text-[15px] font-semibold', locked ? 'text-slate-500' : 'text-navy-900')}>
+          <h2 id={`${id}-title`} className={cn('text-base font-semibold', locked ? 'text-slate-500' : 'text-navy-900')}>
             {title}
           </h2>
-          <p className="text-[13px] text-slate-500">{locked ? 'Complete the previous step to unlock.' : description}</p>
+          <p className="text-xs text-slate-500">{locked ? 'Complete the previous step to unlock.' : description}</p>
         </div>
       </header>
-      {!locked && <div className="border-t px-5 py-5">{children}</div>}
+      {!locked && <div className="border-t border-slate-200 px-5 py-5">{children}</div>}
     </section>
   )
 }
@@ -99,7 +99,7 @@ export default function IllustrationsPage() {
   const [bootError, setBootError] = React.useState<string | null>(null)
   const [groups, setGroups] = React.useState<DiseaseGroup[] | null>(null)
   const [incomeBands, setIncomeBands] = React.useState<IncomeBand[]>([])
-  const [panelOpen, setPanelOpen] = React.useState(() => window.innerWidth >= 1280)
+  const [panelOpen, setPanelOpen] = React.useState(false)
   const [why, setWhy] = React.useState<'recommendation' | 'decision' | null>(null)
   const [touched, setTouched] = React.useState<Record<string, boolean>>({})
 
@@ -269,11 +269,14 @@ export default function IllustrationsPage() {
   return (
     <>
       <PageHeader
-        breadcrumbs={[{ label: 'Home', to: '/dashboard' }, { label: 'Illustrations' }]}
+        breadcrumbs={[{ label: 'Home', to: '/explore' }, { label: 'Illustrations' }]}
         title="Illustrations"
-        description="Agentic underwriting illustration: verify identity, recommend a product, assess medical and financial risk, and generate a quotation. Every agent decision is visible on the right."
+        description="Agentic underwriting illustration: verify identity, recommend a product, assess medical and financial risk, and calculate your premium. Every agent decision is visible on the right."
         actions={
           <>
+            <Button variant="outline" onClick={() => navigate('/illustrations/demo/proposal')}>
+              Underwriting Demo
+            </Button>
             {!panelOpen && (
               <Button variant="outline" onClick={() => setPanelOpen(true)}>
                 <PanelRightOpen /> Agent activity
@@ -294,10 +297,10 @@ export default function IllustrationsPage() {
 
       <Stepper states={states} reachable={reachable} onJump={jump} />
 
-      <div className="flex items-start gap-5">
+      <div className="flex flex-col items-stretch gap-5 xl:flex-row xl:items-start">
         <div className="min-w-0 flex-1 space-y-5">
           {/* 1-3 Identity */}
-          <StepSection id="sec-identity" n="1" title="Identity" description="Enter the Aadhaar number, then confirm with the OTP. The KYC Agent fetches the eKYC profile (mock)." locked={false} done={!!state.profile}>
+          <StepSection id="sec-identity" n="1" title="Identity" description="Enter the Aadhaar number, then confirm with the OTP to verify the eKYC profile." locked={false} done={!!state.profile}>
             <div className="space-y-4">
               <AadhaarInput
                 value={state.aadhaar}
@@ -373,25 +376,25 @@ export default function IllustrationsPage() {
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
                   <p className="text-[13px] text-slate-600">
-                    {financialsValid(state) ? 'All details are complete.' : 'Fill in every required field to enable the quotation.'}
+                    {financialsValid(state) ? 'All details are complete. Ready to calculate your premium.' : 'Fill in every required field to calculate your premium.'}
                   </p>
-                  <Button onClick={() => void generateQuote()} disabled={!financialsValid(state) || quoteBusy}>
+                  <Button onClick={() => void generateQuote()} disabled={!financialsValid(state) || quoteBusy} className="btn-shine">
                     {quoteBusy && <LoaderCircle className="animate-spin" />}
-                    {quoteBusy ? 'Agents are working…' : 'Generate Quotation'}
+                    {quoteBusy ? 'Calculating Premium…' : 'Calculate Premium'}
                   </Button>
                 </div>
               </div>
             )}
           </StepSection>
 
-          {/* 9-10 Quotation + Proceed */}
+          {/* 9-10 Premium Calculation + Proceed */}
           <StepSection
-            id="sec-quotation" n="5" title="Quotation"
-            description="Premium, underwriting decision, reasons and the documents required."
+            id="sec-quotation" n="5" title="Premium Calculation"
+            description="Step-by-step premium breakdown, underwriting math, decision reasons, and required documents."
             locked={!state.quote && state.quoteStatus === 'idle'} done={!!state.quote}
           >
             {quoteBusy && (
-              <div className="animate-pulse space-y-3" aria-busy="true" aria-label="Generating quotation">
+              <div className="animate-pulse space-y-3" aria-busy="true" aria-label="Calculating premium">
                 <div className="h-5 w-56 rounded bg-slate-200" />
                 <div className="h-20 rounded bg-slate-100" />
                 <div className="h-40 rounded bg-slate-100" />
@@ -401,18 +404,22 @@ export default function IllustrationsPage() {
               <QuotationCard
                 quote={state.quote}
                 busy={quoteBusy}
-                onProceed={() => navigate(`/illustrations/${state.quote!.quote_id}/proposal`, { state: { quote: state.quote } })}
+                onProceed={() =>
+                  navigate(`/illustrations/${state.quote!.quote_id}/proposal`, {
+                    state: { quote: state.quote, autoStart: true },
+                  })
+                }
                 onWhy={() => setWhy('decision')}
                 onApplySuggested={applySuggestedAndRequote}
                 onEdit={() => jump('financials')}
               />
             )}
             {!quoteBusy && !state.quote && state.quoteStatus === 'error' && (
-              <Notice tone="error" title="No quotation was generated">Fix the issue shown in the financial details and try again.</Notice>
+              <Notice tone="error" title="Premium could not be calculated">Fix the issue shown in the financial details and try again.</Notice>
             )}
           </StepSection>
 
-          <p className="pb-2 text-center text-xs text-slate-500">Illustrative quotation on mock data. Not an offer of insurance.</p>
+          <p className="pb-2 text-center text-xs text-slate-500">Illustrative quotation for reference only. Not an offer of insurance.</p>
         </div>
 
         <AgentActivityPanel

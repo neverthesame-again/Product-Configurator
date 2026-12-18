@@ -51,7 +51,7 @@ export function DataTable<T>({
   return (
     <div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-max border-collapse text-[13px]">
+        <table className="w-full min-w-max border-collapse text-sm">
           <thead>
             <tr className="border-b bg-slate-50">
               {columns.map((c) => (
@@ -88,8 +88,8 @@ export function DataTable<T>({
                       key={key}
                       onClick={onRowClick ? () => onRowClick(row) : undefined}
                       className={cn(
-                        'border-b bg-white last:border-0',
-                        onRowClick && 'cursor-pointer hover:bg-navy-50',
+                        'border-b border-slate-200/80 bg-white transition-colors last:border-0',
+                        onRowClick && 'cursor-pointer hover:bg-navy-50/70',
                         selectedKey === key && 'bg-navy-50',
                       )}
                     >
@@ -115,7 +115,7 @@ export function DataTable<T>({
         </div>
       )}
       {rows.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2.5 text-[13px] text-slate-600">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/50 px-4 py-2.5 text-xs text-slate-600">
           <span>
             {loading ? 'Loading…' : `Showing ${start + 1}–${Math.min(start + pageSize, rows.length)} of ${rows.length} ${noun}`}
           </span>

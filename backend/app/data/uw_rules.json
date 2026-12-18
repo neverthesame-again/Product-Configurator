@@ -52,21 +52,16 @@
     "latency_ms": { "min": 800, "max": 1500 },
     "otp": { "length": 6, "ttl_seconds": 300, "resend_after_seconds": 30 }
   },
-  "_income_bands_note": "Annual salary is chosen as a range. Underwriting assesses the LOWER bound of the range (prudent); the lowest band is assessed at 25,000. Edit here to change the ranges.",
+  "_income_bands_note": "Annual salary ranges from ₹0 – ₹2,50,000 up to Above ₹1,00,00,000. Underwriting assesses the lower bound of each range (₹1,25,000 for ₹0 – ₹2.5L). Edit here to change the ranges.",
   "income_bands": [
-    { "code": "B01", "label": "Below ₹50,000", "min": 0, "max": 50000, "assessed_income": 25000 },
-    { "code": "B02", "label": "₹50,000 – ₹75,000", "min": 50000, "max": 75000, "assessed_income": 50000 },
-    { "code": "B03", "label": "₹75,000 – ₹1,00,000", "min": 75000, "max": 100000, "assessed_income": 75000 },
-    { "code": "B04", "label": "₹1,00,000 – ₹1,50,000", "min": 100000, "max": 150000, "assessed_income": 100000 },
-    { "code": "B05", "label": "₹1,50,000 – ₹2,00,000", "min": 150000, "max": 200000, "assessed_income": 150000 },
-    { "code": "B06", "label": "₹2,00,000 – ₹3,00,000", "min": 200000, "max": 300000, "assessed_income": 200000 },
-    { "code": "B07", "label": "₹3,00,000 – ₹5,00,000", "min": 300000, "max": 500000, "assessed_income": 300000 },
-    { "code": "B08", "label": "₹5,00,000 – ₹7,50,000", "min": 500000, "max": 750000, "assessed_income": 500000 },
-    { "code": "B09", "label": "₹7,50,000 – ₹10,00,000", "min": 750000, "max": 1000000, "assessed_income": 750000 },
-    { "code": "B10", "label": "₹10,00,000 – ₹15,00,000", "min": 1000000, "max": 1500000, "assessed_income": 1000000 },
-    { "code": "B11", "label": "₹15,00,000 – ₹25,00,000", "min": 1500000, "max": 2500000, "assessed_income": 1500000 },
-    { "code": "B12", "label": "₹25,00,000 – ₹50,00,000", "min": 2500000, "max": 5000000, "assessed_income": 2500000 },
-    { "code": "B13", "label": "₹50,00,000 – ₹1,00,00,000", "min": 5000000, "max": 10000000, "assessed_income": 5000000 },
-    { "code": "B14", "label": "Above ₹1,00,00,000", "min": 10000000, "max": null, "assessed_income": 10000000 }
+    { "code": "B01", "label": "₹0 – ₹2,50,000", "min": 0, "max": 250000, "assessed_income": 125000 },
+    { "code": "B02", "label": "₹2,50,000 – ₹5,00,000", "min": 250000, "max": 500000, "assessed_income": 250000 },
+    { "code": "B03", "label": "₹5,00,000 – ₹10,00,000", "min": 500000, "max": 1000000, "assessed_income": 500000 },
+    { "code": "B04", "label": "₹10,00,000 – ₹15,00,000", "min": 1000000, "max": 1500000, "assessed_income": 1000000 },
+    { "code": "B05", "label": "₹15,00,000 – ₹20,00,000", "min": 1500000, "max": 2000000, "assessed_income": 1500000 },
+    { "code": "B06", "label": "₹20,00,000 – ₹30,00,000", "min": 2000000, "max": 3000000, "assessed_income": 2000000 },
+    { "code": "B07", "label": "₹30,00,000 – ₹50,00,000", "min": 3000000, "max": 5000000, "assessed_income": 3000000 },
+    { "code": "B08", "label": "₹50,00,000 – ₹1,00,00,000", "min": 5000000, "max": 10000000, "assessed_income": 5000000 },
+    { "code": "B09", "label": "Above ₹1,00,00,000", "min": 10000000, "max": null, "assessed_income": 10000000 }
   ]
 }

@@ -1,5 +1,5 @@
 export type DecisionCode = 'STP_ACCEPT' | 'RATED' | 'MANUAL_REVIEW' | 'COUNTER_OFFER' | 'DECLINE'
-export type PremiumMode = 'YEARLY' | 'HALF_YEARLY'
+export type PremiumMode = 'YEARLY' | 'HALF_YEARLY' | 'QUARTERLY' | 'MONTHLY'
 
 export interface Address {
   house: string
@@ -40,7 +40,7 @@ export interface ProductOption {
   insurer: string
   uin: string
   type: string
-  category: 'TERM' | 'SAVINGS'
+  category: 'TERM' | 'SAVINGS' | 'HEALTH'
   entry_age: Range
   maturity_age?: Range
   sum_assured: Range
@@ -107,6 +107,10 @@ export interface ModePremium {
   gst_amount: number
   total_instalment: number
   annual_premium_with_gst: number
+  renewal_gst_pct?: number
+  renewal_gst_amount?: number
+  renewal_total_instalment?: number
+  renewal_annual_premium_with_gst?: number
 }
 
 export interface Premium {
@@ -128,6 +132,10 @@ export interface Premium {
   instalment_pre_gst: number
   gst_pct: number
   gst_amount: number
+  renewal_gst_pct?: number
+  renewal_gst_amount?: number
+  renewal_total_instalment?: number
+  renewal_annual_premium_with_gst?: number
   total_instalment: number
   annual_premium_with_gst: number
   modes: Record<string, ModePremium>

@@ -1,6 +1,7 @@
 import type {
   DiseaseGroup, FetchResult, IncomeBand, OtpSent, Quote, RecommendationView, SuggestResult,
 } from '@/types/illustration'
+import { localUnderwritingEngine } from './localUnderwritingEngine'
 
 /** A failed API call, normalised so the UI can show a message, point at a field and offer a fix. */
 export class ApiError extends Error {
@@ -16,6 +17,9 @@ export class ApiError extends Error {
   }
 }
 
+let useLocalMode = false
+export const isUsingLocalEngine = () => useLocalMode
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response
   try {
@@ -24,7 +28,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
     })
   } catch {
-    throw new ApiError('Cannot reach the Illustrations service. Is the backend running on port 8000?', 0, { code: 'NETWORK' })
+    throw new ApiError('Cannot reach the Illustrations service.', 0, { code: 'NETWORK' })
   }
   if (res.ok) return (await res.json()) as T
 
@@ -47,33 +51,86 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       field: field == null ? null : String(field),
     })
   }
-  // The Vite dev proxy answers a refused connection with a bare 500/502/503/504 and no JSON body.
   if (!detail && res.status >= 500) {
-    throw new ApiError('The Illustrations service is not responding. Is the backend running on port 8000?', res.status, { code: 'NETWORK' })
+    throw new ApiError('The Illustrations backend is offline.', res.status, { code: 'NETWORK' })
   }
   throw new ApiError(typeof detail === 'string' ? detail : `Request failed (${res.status})`, res.status)
+}
+
+async function withFallback<T>(remote: () => Promise<T>, local: () => Promise<T>): Promise<T> {
+  if (useLocalMode) {
+    try {
+      return await local()
+    } catch (err) {
+      throw new ApiError(err instanceof Error ? err.message : 'Request failed', 400)
+    }
+  }
+  try {
+    return await remote()
+  } catch (err) {
+    if (err instanceof ApiError && err.code === 'NETWORK') {
+      useLocalMode = true
+      try {
+        return await local()
+      } catch (localErr) {
+        throw new ApiError(localErr instanceof Error ? localErr.message : 'Request failed', 400)
+      }
+    }
+    throw err
+  }
 }
 
 const post = <T>(path: string, body: unknown) => request<T>(path, { method: 'POST', body: JSON.stringify(body) })
 
 export const illustrationsApi = {
-  createSession: () => post<{ session_id: string }>('/session', {}),
+  createSession: () =>
+    withFallback(
+      () => post<{ session_id: string }>('/session', {}),
+      () => localUnderwritingEngine.createSession(),
+    ),
   sendOtp: (sessionId: string, aadhaar: string) =>
-    post<OtpSent>('/aadhaar/otp/send', { session_id: sessionId, aadhaar }),
+    withFallback(
+      () => post<OtpSent>('/aadhaar/otp/send', { session_id: sessionId, aadhaar }),
+      () => localUnderwritingEngine.sendOtp(sessionId, aadhaar),
+    ),
   fetchAadhaar: (sessionId: string, aadhaar: string, otp: string) =>
-    post<FetchResult>('/aadhaar/fetch', { session_id: sessionId, aadhaar, otp }),
-  incomeBands: () => request<IncomeBand[]>('/income-bands'),
+    withFallback(
+      () => post<FetchResult>('/aadhaar/fetch', { session_id: sessionId, aadhaar, otp }),
+      () => localUnderwritingEngine.fetchAadhaar(sessionId, aadhaar, otp),
+    ),
+  incomeBands: () =>
+    withFallback(
+      () => request<IncomeBand[]>('/income-bands'),
+      () => localUnderwritingEngine.incomeBands(),
+    ),
   listProducts: (age: number, gender: string, annualIncome?: number) =>
-    request<RecommendationView>(
-      `/products?age=${age}&gender=${gender}${annualIncome ? `&annual_income=${annualIncome}` : ''}`,
+    withFallback(
+      () =>
+        request<RecommendationView>(
+          `/products?age=${age}&gender=${gender}${annualIncome ? `&annual_income=${annualIncome}` : ''}`,
+        ),
+      () => localUnderwritingEngine.listProducts(age, gender, annualIncome),
     ),
   selectProduct: (sessionId: string, productCode: string) =>
-    post<{ product_code: string; overridden: boolean }>('/product/select', { session_id: sessionId, product_code: productCode }),
-  diseases: () => request<{ systems: DiseaseGroup[] }>('/diseases'),
+    withFallback(
+      () => post<{ product_code: string; overridden: boolean }>('/product/select', { session_id: sessionId, product_code: productCode }),
+      () => localUnderwritingEngine.selectProduct(sessionId, productCode),
+    ),
+  diseases: () =>
+    withFallback(
+      () => request<{ systems: DiseaseGroup[] }>('/diseases'),
+      () => localUnderwritingEngine.diseases(),
+    ),
   suggest: (sessionId: string, productCode: string, incomeBand: string) =>
-    post<SuggestResult>('/underwriting/suggest', {
-      session_id: sessionId, product_code: productCode, income_band: incomeBand,
-    }),
+    withFallback(
+      () =>
+        post<SuggestResult>('/underwriting/suggest', {
+          session_id: sessionId,
+          product_code: productCode,
+          income_band: incomeBand,
+        }),
+      () => localUnderwritingEngine.suggest(sessionId, productCode, incomeBand),
+    ),
   generateQuote: (body: {
     session_id: string
     aadhaar_ref: string
@@ -86,8 +143,19 @@ export const illustrationsApi = {
     ppt: string
     mode: string
     existing_premiums: number
-  }) => post<Quote>('/quote/generate', body),
-  getQuote: (quoteId: string) => request<Quote>(`/quote/${encodeURIComponent(quoteId)}`),
+  }) =>
+    withFallback(
+      () => post<Quote>('/quote/generate', body),
+      () => localUnderwritingEngine.generateQuote(body),
+    ),
+  getQuote: (quoteId: string) =>
+    withFallback(
+      () => request<Quote>(`/quote/${encodeURIComponent(quoteId)}`),
+      () => localUnderwritingEngine.getQuote(quoteId),
+    ),
   ask: (sessionId: string, question: string, quoteId?: string) =>
-    post<{ answer: string; sources: string[] }>('/agent/ask', { session_id: sessionId, question, quote_id: quoteId ?? null }),
+    withFallback(
+      () => post<{ answer: string; sources: string[] }>('/agent/ask', { session_id: sessionId, question, quote_id: quoteId ?? null }),
+      () => localUnderwritingEngine.ask(sessionId, question, quoteId),
+    ),
 }

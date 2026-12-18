@@ -30,16 +30,16 @@ export function FileUploadZone({ onFiles, onSample, compact }: FileUploadZonePro
         if (e.dataTransfer.files.length) onFiles(Array.from(e.dataTransfer.files))
       }}
       className={cn(
-        'flex flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 text-center transition-colors',
+        'flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 text-center transition-colors',
         compact ? 'py-6' : 'py-12',
-        dragging ? 'border-blue-500 bg-blue-50' : 'border-slate-300 bg-slate-50/60',
+        dragging ? 'border-sky-500 bg-sky-50/70' : 'border-slate-300 bg-slate-50/60',
       )}
     >
-      <div className="flex size-11 items-center justify-center rounded-full bg-navy-50 text-navy-700">
+      <div className="flex size-11 items-center justify-center rounded-xl bg-navy-50 text-navy-800">
         <Upload className="size-5" />
       </div>
-      <p className="mt-3 text-sm font-semibold text-slate-900">Drag and drop documents here</p>
-      <p className="mt-1 text-[13px] text-slate-600">or select one or more files from your computer</p>
+      <p className="mt-3 text-sm font-semibold text-navy-900">Drag and drop documents here</p>
+      <p className="mt-1 text-xs text-slate-600">or select one or more files from your computer</p>
       <div className="mt-4 flex flex-wrap justify-center gap-2">
         <Button variant="outline" onClick={() => inputRef.current?.click()}>
           Browse Files

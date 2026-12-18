@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { Link, NavLink, Navigate, useNavigate } from 'react-router-dom'
-import { Check, ChevronDown, FileSearch, Lock, PackageSearch, Plus } from 'lucide-react'
+import { Check, ChevronDown, FileSearch, Lock, Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useStore } from '@/store'
 import { Button } from '@/components/ui/button'
@@ -41,21 +41,22 @@ function WorkflowStepper({ current }: { current: number }) {
   }
 
   return (
-    <aside className="rounded-lg border border-slate-200 bg-white lg:sticky lg:top-0" aria-label="Workflow navigation">
-      <div className="border-b px-4 py-3.5">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{isNew ? 'New product setup' : 'Product configuration'}</p>
-        <p className="mt-0.5 truncate text-[15px] font-semibold text-navy-900" title={active?.name}>
+    <aside className="rounded-xl border border-slate-200/90 bg-white shadow-xs lg:sticky lg:top-0" aria-label="Workflow navigation">
+      <div className="border-b border-slate-200 px-4 py-3.5">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{isNew ? 'New product setup' : 'Product configuration'}</p>
+        <p className="mt-0.5 truncate text-sm font-semibold text-navy-900" title={active?.name}>
           {active?.name ?? 'No product selected'}
         </p>
         <div className="mt-3 flex items-center justify-between text-xs text-slate-600">
           <span>
             {count} of {STEPS.length} steps complete
           </span>
-          <span className="tabular-nums">{Math.round((count / STEPS.length) * 100)}%</span>
+          <span className="tabular-nums font-medium">{Math.round((count / STEPS.length) * 100)}%</span>
         </div>
         <ProgressIndicator value={(count / STEPS.length) * 100} tone={count === STEPS.length ? 'success' : 'default'} className="mt-1.5" label="Workflow completion" />
         <button
-          className="mt-3 flex w-full items-center justify-between rounded-md border border-slate-200 px-3 py-2 text-[13px] font-medium text-slate-700 lg:hidden"
+          type="button"
+          className="mt-3 flex w-full items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 lg:hidden"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
         >
@@ -75,7 +76,7 @@ function WorkflowStepper({ current }: { current: number }) {
                 className={cn(
                   'flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold',
                   isDone && 'border-emerald-600 bg-emerald-600 text-white',
-                  isCurrent && 'border-navy-800 bg-navy-800 text-white',
+                  isCurrent && 'border-navy-900 bg-navy-900 text-white',
                   !isDone && !isCurrent && 'border-slate-300 bg-white text-slate-500',
                 )}
               >
@@ -91,8 +92,8 @@ function WorkflowStepper({ current }: { current: number }) {
             </>
           )
           const rowClass = cn(
-            'flex items-center gap-3 rounded-md px-2.5 py-2',
-            isCurrent && 'bg-navy-50 shadow-[inset_3px_0_0_var(--color-navy-800)]',
+            'flex items-center gap-3 rounded-lg px-2.5 py-2 transition-colors',
+            isCurrent && 'bg-navy-50 shadow-[inset_3px_0_0_var(--color-navy-900)]',
             canOpen && !isCurrent && 'hover:bg-slate-50',
           )
           return (
@@ -114,8 +115,8 @@ function WorkflowStepper({ current }: { current: number }) {
                         to={`/workflow/configuration/${s.id}`}
                         className={({ isActive }) =>
                           cn(
-                            'flex items-center gap-2 rounded px-2 py-1.5 text-[13px] text-slate-600 hover:bg-slate-50 hover:text-slate-900',
-                            isActive && 'bg-blue-50 font-medium text-blue-800 hover:bg-blue-50',
+                            'flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-slate-600 transition-colors hover:bg-slate-50 hover:text-navy-900',
+                            isActive && 'bg-navy-50 font-semibold text-navy-900 hover:bg-navy-50',
                           )
                         }
                       >
@@ -142,7 +143,7 @@ interface WorkflowLayoutProps {
 
 /** Two-column workflow workspace: ~25% workflow navigation, ~75% active step content. */
 export function WorkflowLayout({ step, actions, children }: WorkflowLayoutProps) {
-  const { active, processed, markReached, startNewProduct } = useStore()
+  const { active, products, processed, markReached, startNewProduct, openProduct } = useStore()
   const navigate = useNavigate()
   const meta = STEPS[step]
   const blocked = step >= 2 && !processed
@@ -157,29 +158,46 @@ export function WorkflowLayout({ step, actions, children }: WorkflowLayoutProps)
   }
 
   if (!active) {
+    const registered = products.filter((p) => p.featured || p.custom)
     return (
       <>
         <PageHeader
-          breadcrumbs={[{ label: 'Product Search', to: '/products' }, { label: 'Product Configuration' }]}
-          title="Product Configuration"
-          description="Select an existing product or create a new one to open the configuration workspace."
+          breadcrumbs={[{ label: 'Explore Plans', to: '/explore' }, { label: 'Config Studio' }]}
+          title="Product Config Studio"
+          description="Open one of your registered products to edit its rules & documents, or upload 1–3 documents to register a single new product."
+          actions={
+            <Button onClick={createNew}>
+              <Plus /> Register New Product
+            </Button>
+          }
         />
-        <ContentPanel>
-          <EmptyState
-            icon={<PackageSearch />}
-            title="No product selected"
-            description="Open a product from Product Search to review its configuration, or start a new product by uploading its documents."
-            action={
-              <>
-                <Button variant="outline" asChild>
-                  <Link to="/products">Go to Product Search</Link>
-                </Button>
-                <Button onClick={createNew}>
-                  <Plus /> Create New Product
-                </Button>
-              </>
-            }
-          />
+        <ContentPanel
+          title={`Registered Products (${registered.length})`}
+          description="Includes the 4 built-in plans plus every custom product registered locally."
+        >
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {registered.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => {
+                  openProduct(p)
+                  navigate('/workflow/configuration/basic')
+                }}
+                className="flex flex-col items-start gap-1.5 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-navy-400 hover:bg-slate-50/70"
+              >
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span className="rounded-full bg-navy-50 px-2 py-0.5 text-[11px] font-semibold text-navy-800">
+                    {p.custom ? 'Custom Registered' : p.type}
+                  </span>
+                  <StatusBadge status={p.status} />
+                </div>
+                <p className="mt-0.5 line-clamp-1 text-sm font-semibold text-navy-900">{p.name}</p>
+                <p className="line-clamp-1 text-xs text-slate-500">{p.insurer}</p>
+                <p className="font-mono text-[11px] text-slate-400">UIN: {p.uin}</p>
+              </button>
+            ))}
+          </div>
         </ContentPanel>
       </>
     )
@@ -188,7 +206,7 @@ export function WorkflowLayout({ step, actions, children }: WorkflowLayoutProps)
   return (
     <>
       <PageHeader
-        breadcrumbs={[{ label: 'Product Search', to: '/products' }, { label: active.name }, { label: meta.label }]}
+        breadcrumbs={[{ label: 'Home', to: '/explore' }, { label: 'Product Catalogue', to: '/products' }, { label: active.name }, { label: meta.label }]}
         title={meta.title}
         description={meta.description}
         status={<StatusBadge status={active.status} />}

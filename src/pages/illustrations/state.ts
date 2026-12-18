@@ -259,7 +259,7 @@ export const STEPS: { key: StepKey; label: string }[] = [
   { key: 'product', label: 'Product' },
   { key: 'health', label: 'Health' },
   { key: 'financials', label: 'Financials' },
-  { key: 'quotation', label: 'Quotation' },
+  { key: 'quotation', label: 'Premium Calculation' },
   { key: 'proceed', label: 'Proceed' },
 ]
 

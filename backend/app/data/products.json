@@ -17,7 +17,7 @@
     "smoker_rates": true,
     "rider": "LIC's Accident Benefit Rider (max entry 55)",
     "highlights": ["Level death cover", "No maturity benefit", "High SA rebate up to 18%"],
-    "_note": "Policy term range 15-35 years is a DEMO ASSUMPTION - confirm from sales brochure"
+    "_note": "Calculated via Java Spring Boot Calculation Microservice (18% GST)"
   },
   {
     "code": "LIC-BJ",
@@ -30,13 +30,16 @@
     "maturity_age": { "min": 18, "max": 75 },
     "sum_assured": { "min": 100000, "max": null },
     "policy_term": { "min": 15, "max": 20 },
-    "premium_modes": ["YEARLY", "HALF_YEARLY"],
-    "modal_loading": { "HALF_YEARLY": 0.02 },
-    "ppt_options": ["REGULAR"],
+    "premium_modes": ["YEARLY", "HALF_YEARLY", "QUARTERLY", "MONTHLY"],
+    "modal_loading": { "HALF_YEARLY": 0.02, "QUARTERLY": 0.03, "MONTHLY": 0.04 },
+    "ppt_options": ["LIMITED_TERM_MINUS_5"],
     "min_instalment_premium": 2000,
     "smoker_rates": false,
-    "highlights": ["Guaranteed Additions ₹50 per ₹1,000 BSA p.a.", "Death SA = max(125% BSA, 7× AP)"],
-    "_note": "Entry/maturity ages are DEMO ASSUMPTIONS - confirm from sales brochure"
+    "highlights": [
+      "Guaranteed Additions ₹50 per ₹1,000 BSA p.a.",
+      "Limited Pay: PPT = Policy Term − 5 yrs · 4.5% Yr 1 / 2.25% Yr 2+ GST"
+    ],
+    "_note": "Aligned with LIC's Bima Jyoti Policy Document (UIN 512N339V01)"
   },
   {
     "code": "AVIVA-LSP",
@@ -49,16 +52,16 @@
     "maturity_age": { "min": 28, "max": 80 },
     "sum_assured": { "min": 2500000, "max": null },
     "policy_term": { "min": 10, "max": 62 },
-    "premium_modes": ["YEARLY", "HALF_YEARLY"],
-    "modal_loading": { "HALF_YEARLY": 0.02 },
+    "premium_modes": ["YEARLY", "HALF_YEARLY", "MONTHLY"],
+    "modal_loading": { "HALF_YEARLY": 0.02, "MONTHLY": 0.04 },
     "ppt_options": ["SINGLE", "LIMITED_10", "LIMITED_15", "REGULAR"],
     "min_instalment_premium": 2000,
     "smoker_rates": true,
     "plan_options": ["PROTECT_LUMPSUM", "PROTECT_INCOME", "PROTECT_50_50"],
     "sa_options": ["FLAT", "INCREASING", "DECREASING"],
     "addons": ["Accidental Death Benefit (cap ₹50L)", "Waiver of Premium on PTD (till 75)"],
-    "highlights": ["Terminal illness 50% SA up to ₹1 Cr", "Income payout option"],
-    "_note": "Age/SA limits are DEMO ASSUMPTIONS - confirm from brochure"
+    "highlights": ["Terminal illness 50% SA up to ₹1 Cr", "Yearly / Half-Yearly / Monthly modes · 18% GST"],
+    "_note": "Aligned with Aviva Life Shield Premium Policy Document (UIN 122N136V01)"
   },
   {
     "code": "AVIVA-DS",
@@ -68,19 +71,19 @@
     "type": "Savings (Non-Par, Limited Pay)",
     "category": "SAVINGS",
     "entry_age": { "min": 18, "max": 50 },
-    "maturity_age": { "min": 28, "max": 70 },
+    "maturity_age": { "min": 29, "max": 61 },
     "sum_assured": { "min": 100000, "max": null },
-    "policy_term": { "min": 10, "max": 20 },
-    "premium_modes": ["YEARLY", "HALF_YEARLY"],
-    "modal_loading": { "HALF_YEARLY": 0.02 },
-    "ppt_options": ["LIMITED_10", "LIMITED_15"],
-    "min_instalment_premium": 2000,
+    "policy_term": { "min": 11, "max": 11 },
+    "premium_modes": ["YEARLY"],
+    "modal_loading": {},
+    "ppt_options": ["LIMITED_10"],
+    "min_instalment_premium": 10000,
     "smoker_rates": false,
     "highlights": [
-      "Death SA = max(10× AP, 105% premiums, Maturity SA, SA)",
-      "Maturity: 5 × 1.5 AP + 7 AP lump sum + Guaranteed Terminal Benefit"
+      "Annual mode only · 10-yr PPT / 11-yr Term · 4.5% Yr 1 / 2.25% Yr 2+ GST",
+      "Maturity: 5 × 1.5 AP + 7 AP lump sum + Age-based GTB (6%–30%)"
     ],
     "guaranteed_terminal_benefit_pct_by_age": { "18-25": 30, "26-30": 25, "31-35": 20, "36-40": 15, "41-45": 10, "46-50": 6 },
-    "_note": "Maturity age, SA and term limits are DEMO ASSUMPTIONS - confirm from brochure"
+    "_note": "Aligned with POS-Aviva Dhan Suraksha Policy Document (UIN 122N132V01)"
   }
 ]

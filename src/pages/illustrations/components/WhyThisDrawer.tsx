@@ -17,16 +17,16 @@ export function WhyThisDrawer({ open, onOpenChange, title, subtitle, children }:
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-navy-950/45" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-navy-950/50 backdrop-blur-[2px]" />
         <DialogPrimitive.Content className="animate-fade-in fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col border-l border-slate-200 bg-white shadow-xl">
-          <div className="flex items-start justify-between gap-4 border-b px-5 py-4">
+          <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
             <div className="min-w-0">
-              <DialogPrimitive.Title className="text-base font-semibold text-slate-900">{title}</DialogPrimitive.Title>
-              <DialogPrimitive.Description className="mt-1 text-[13px] text-slate-600">
+              <DialogPrimitive.Title className="text-base font-semibold text-navy-900">{title}</DialogPrimitive.Title>
+              <DialogPrimitive.Description className="mt-1 text-xs text-slate-600">
                 {subtitle ?? 'The rules that fired, with thresholds and the actual values.'}
               </DialogPrimitive.Description>
             </div>
-            <DialogPrimitive.Close className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900" aria-label="Close">
+            <DialogPrimitive.Close className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-navy-900" aria-label="Close">
               <X className="size-4" />
             </DialogPrimitive.Close>
           </div>
@@ -141,7 +141,7 @@ export function DecisionWhy({ quote }: { quote: Quote }) {
         <Heading>Financial checks: threshold vs actual</Heading>
         <div className="space-y-2.5">
           {financial.checks.map((c) => (
-            <div key={c.check} className="rounded-md border border-slate-200 p-2.5 text-[13px]">
+            <div key={c.check} className="rounded-lg border border-slate-200 p-3 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-medium text-slate-900">{c.check}</span>
                 <DecisionBadge decision={c.decision} size="sm" />

@@ -43,9 +43,9 @@ export function DiseaseMultiSelect({ groups, selected, onToggle }: Props) {
 
       <div className="flex min-h-8 flex-wrap items-center gap-1.5" aria-live="polite">
         {selected.map((code) => (
-          <span key={code} className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-900">
+          <span key={code} className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-medium text-sky-900">
             {nameOf.get(code) ?? code}
-            <button type="button" onClick={() => onToggle(code)} aria-label={`Remove ${nameOf.get(code) ?? code}`} className="rounded-full hover:bg-blue-100">
+            <button type="button" onClick={() => onToggle(code)} aria-label={`Remove ${nameOf.get(code) ?? code}`} className="rounded-full p-0.5 hover:bg-sky-100">
               <X className="size-3.5" />
             </button>
           </span>
@@ -53,7 +53,7 @@ export function DiseaseMultiSelect({ groups, selected, onToggle }: Props) {
         {selected.length === 0 && <span className="text-xs text-slate-500">Nothing selected yet.</span>}
       </div>
 
-      <div className="max-h-72 overflow-y-auto rounded-md border border-slate-200 bg-white">
+      <div className="max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white">
         {groups === null && <p className="px-3 py-4 text-sm text-slate-500">Loading conditions…</p>}
         {groups !== null && visible.length === 0 && <p className="px-3 py-4 text-sm text-slate-500">No condition matches “{query}”.</p>}
 
@@ -65,8 +65,8 @@ export function DiseaseMultiSelect({ groups, selected, onToggle }: Props) {
             {g.items.map((i) => {
               const checked = selected.includes(i.code)
               return (
-                <label key={i.code} className={cn('flex cursor-pointer items-center gap-2.5 px-3 py-2 text-sm hover:bg-slate-50', checked && 'bg-blue-50/60')}>
-                  <input type="checkbox" checked={checked} onChange={() => onToggle(i.code)} className="size-4 accent-blue-700" />
+                <label key={i.code} className={cn('flex cursor-pointer items-center gap-2.5 px-3 py-2 text-sm hover:bg-slate-50', checked && 'bg-sky-50/70')}>
+                  <input type="checkbox" checked={checked} onChange={() => onToggle(i.code)} className="size-4 accent-navy-900" />
                   {i.name}
                 </label>
               )

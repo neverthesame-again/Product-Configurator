@@ -1,0 +1,148 @@
+openapi: 3.1.0
+info:
+  title: BaNCS Calculation Engine — LIC Jeevan Raksha (Plan 894 | UIN 512N368V01) Integration API
+  version: 1.0.0
+  description: >
+    Prototype specification (17 December 2026) for LIC Jeevan Raksha (Plan 894, UIN 512N368V01).
+    Indicative configuration for design, development and testing. Not an approved LIC rating basis.
+servers:
+  - url: http://localhost:8081/bancs-calc
+    description: Local BaNCS Spring Boot Calculation Microservice
+paths:
+  /api/v1/quotes/calculate:
+    post:
+      summary: Generic product-code-driven quote, eligibility, benefits & QUOTE_AUDIT calculation
+      operationId: calculateProductQuote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JeevanRakshaQuoteRequest'
+            example:
+              productCode: LIC-894
+              quoteDate: "2026-12-17"
+              rateVersion: LIC-894-PROTO-V1
+              age: 30
+              gender: M
+              smoker: false
+              underwritingClass: STANDARD
+              sumAssured: 1000000
+              policyTerm: 20
+              ppt: REGULAR
+              paymentMode: ANNUAL
+              channel: DIRECT
+              benefitOption: LEVEL_TERM
+              policyStatus: IN_FORCE
+      responses:
+        '200':
+          description: Illustrative quote calculated and recorded in QUOTE_AUDIT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JeevanRakshaQuoteResponse'
+        '422':
+          description: Eligibility validation failure (`ELIGIBILITY_FAILED`), missing rate (`RATE_NOT_CONFIGURED`), or minimum instalment breach (`MINIMUM_INSTALMENT_BREACH`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalculationError'
+  /api/v1/quotes/audit/{quoteId}:
+    get:
+      summary: Retrieve recorded QUOTE_AUDIT snapshot and calculation trace
+      parameters:
+        - name: quoteId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Audit record returned }
+        '404': { description: Audit record not found }
+  /api/v1/products/{productCode}/rules:
+    get:
+      summary: Inspect PRODUCT_RULE, RATE_TABLE, and REBATE_TABLE configuration for any productCode or UIN
+      parameters:
+        - name: productCode
+          in: path
+          required: true
+          schema: { type: string, example: LIC-894 }
+      responses:
+        '200': { description: Product rule configuration snapshot }
+  /api/v1/benefits/calculate:
+    post:
+      summary: Generic benefit calculation dispatcher (supports LIC-JA, LIC-BJ, AVIVA-LSP, AVIVA-DS, LIC-894 / 512N368V01)
+      responses:
+        '200': { description: Product benefit calculation result }
+  /api/v1/premium/calculate:
+    post:
+      summary: Generic premium calculation endpoint (routes LIC-894 to exact Plan 894 prototype engine)
+      responses:
+        '200': { description: Premium calculation response }
+        '422': { description: ELIGIBILITY_FAILED or RATE_NOT_CONFIGURED }
+components:
+  schemas:
+    JeevanRakshaQuoteRequest:
+      type: object
+      required: [age, gender, sumAssured, policyTerm, ppt, paymentMode]
+      properties:
+        productCode: { type: string, default: LIC-894 }
+        quoteDate: { type: string, format: date, default: "2026-12-17" }
+        rateVersion: { type: string, default: LIC-894-PROTO-V1 }
+        age: { type: integer, minimum: 0, maximum: 80 }
+        gender: { type: string, enum: [M, F] }
+        smoker: { type: boolean, default: false }
+        underwritingClass: { type: string, default: STANDARD }
+        sumAssured: { type: number }
+        policyTerm: { type: integer }
+        ppt: { type: string, enum: [REGULAR, LIMITED_10, LIMITED_15, SINGLE] }
+        paymentMode: { type: string, enum: [ANNUAL, YEARLY, HALF_YEARLY, SINGLE] }
+        channel: { type: string, default: DIRECT }
+        benefitOption: { type: string, default: LEVEL_TERM }
+        policyStatus: { type: string, enum: [IN_FORCE, GRACE_PERIOD, LAPSED], default: IN_FORCE }
+        eligiblePremiumsPaidToDate: { type: number, nullable: true }
+        completedPolicyYearsPaid: { type: integer, nullable: true }
+        configuredChannelDiscountPct: { type: number, nullable: true }
+        configuredUnderwritingExtraPct: { type: number, nullable: true }
+        configuredModalLoadingPct: { type: number, nullable: true }
+        configuredRiderAnnualPremium: { type: number, nullable: true }
+        enforceMinimumInstalment: { type: boolean, default: false }
+    JeevanRakshaQuoteResponse:
+      type: object
+      properties:
+        quoteId: { type: string }
+        productCode: { type: string }
+        planNumber: { type: string }
+        uin: { type: string }
+        illustrative: { type: boolean }
+        ratingBasisStatus: { type: string }
+        disclaimer: { type: string }
+        eligible: { type: boolean }
+        validationErrors: { type: array, items: { type: string } }
+        rateKey: { type: string }
+        rateVersion: { type: string }
+        ratePer1000Display: { type: number }
+        ratePer1000Exact: { type: number }
+        rateProvenance: { type: string }
+        grossTabularAnnualPremium: { type: number }
+        saRebatePct: { type: number }
+        saRebateAmount: { type: number }
+        netBaseAnnualPremium: { type: number }
+        annualizedPremium: { type: number }
+        instalmentPremium: { type: number }
+        instalmentsPerYear: { type: integer }
+        totalScheduledInstalments: { type: integer }
+        scheduledPremiumTotal: { type: number }
+        minimumInstalmentMet: { type: boolean }
+        deathBenefitAtQuote: { type: number }
+        deathBenefitRuleApplied: { type: string }
+        claimAdmissible: { type: boolean }
+        maturityBenefit: { type: number }
+        calculationTrace: { type: array, items: { type: string } }
+    CalculationError:
+      type: object
+      properties:
+        timestamp: { type: string, format: date-time }
+        status: { type: integer }
+        code: { type: string, enum: [ELIGIBILITY_FAILED, RATE_NOT_CONFIGURED, OVERLAPPING_RATE_PERIOD, MINIMUM_INSTALMENT_BREACH, VALIDATION_ERROR, RULE_VIOLATION] }
+        message: { type: string }
+        errors: { type: array, items: { type: string } }

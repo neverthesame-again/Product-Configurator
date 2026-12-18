@@ -63,6 +63,10 @@ function BasicInfoSection() {
   const { config, updateConfig, notify } = useStore()
   const [editing, setEditing] = React.useState(false)
   const [draft, setDraft] = React.useState(config.basic)
+  React.useEffect(() => {
+    setDraft(config.basic)
+    setEditing(false)
+  }, [config.basic])
   const invalid = !draft.name.trim() || !draft.insurer.trim() || !draft.uin.trim()
 
   return (
@@ -109,7 +113,7 @@ function BasicInfoSection() {
           return (
             <FormField key={f.key} label={f.label} htmlFor={id} hint={<SourceRef doc={f.doc} page={f.page} />}>
               {!editing ? (
-                <div id={id} className="flex h-9 items-center rounded-md border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900">
+                <div id={id} className="flex h-9 items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900">
                   <span className="truncate">{f.kind === 'date' ? formatDate(value) : value || '—'}</span>
                 </div>
               ) : f.kind === 'select' ? (
@@ -184,7 +188,7 @@ function EventsSection() {
           </dl>
         </ContentPanel>
         <Tabs defaultValue="attributes" className="flex flex-col gap-5">
-          <TabsList className="rounded-lg border border-slate-200 bg-white px-3">
+          <TabsList className="rounded-xl border border-slate-200/90 bg-white px-3 shadow-xs">
             <TabsTrigger value="attributes">Attributes</TabsTrigger>
             <TabsTrigger value="rules">Validation Rules</TabsTrigger>
             <TabsTrigger value="calc">Calculation Rules</TabsTrigger>
@@ -335,7 +339,7 @@ function RateTablePanel({ table, onSave }: { table: RateTable; onSave: (t: RateT
       }
     >
       <div className="max-h-[440px] overflow-auto">
-        <table className="w-full min-w-max border-collapse text-[13px]">
+        <table className="w-full min-w-max border-collapse text-sm">
           <thead className="sticky top-0 z-10">
             <tr className="border-b bg-slate-50">
               {table.columns.map((c) => (
@@ -392,9 +396,9 @@ function RateTablePanel({ table, onSave }: { table: RateTable; onSave: (t: RateT
 }
 
 function RateTablesSection() {
-  const { config, updateConfig } = useStore()
+  const { active, config, updateConfig } = useStore()
   return (
-    <Tabs defaultValue={config.rateTables[0].id} className="flex flex-col gap-5">
+    <Tabs key={active?.id ?? 'default'} defaultValue={config.rateTables[0]?.id} className="flex flex-col gap-5">
       <ContentPanel title="H. Rate Tables" description="Premium rate annexures extracted from the product filing. Choose a table, then search, filter or edit its rates." flush>
         <TabsList className="border-0 px-3">
           {config.rateTables.map((t) => (

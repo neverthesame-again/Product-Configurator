@@ -33,8 +33,8 @@ export function ProductCard({ product: p, selected, confidence, reason, onSelect
 
       <div
         className={cn(
-          'flex h-full flex-col rounded-lg border bg-white transition-shadow',
-          selected ? 'border-navy-700 shadow-[0_0_0_2px_var(--color-navy-700)]' : 'border-slate-200 hover:border-slate-300',
+          'flex h-full flex-col overflow-hidden rounded-xl border bg-white transition-all duration-150',
+          selected ? 'border-navy-900 shadow-[0_0_0_2px_var(--color-navy-900)]' : 'border-slate-200/90 shadow-xs hover:border-slate-300',
           disabled && 'border-dashed bg-slate-50',
         )}
       >
@@ -44,20 +44,24 @@ export function ProductCard({ product: p, selected, confidence, reason, onSelect
           aria-checked={selected}
           disabled={disabled}
           onClick={() => onSelect(p.code)}
-          className={cn('flex flex-1 flex-col gap-2.5 rounded-lg p-4 text-left', disabled && 'cursor-not-allowed opacity-55 grayscale')}
+          className={cn('flex flex-1 flex-col gap-2.5 rounded-xl p-4 text-left', disabled && 'cursor-not-allowed opacity-55 grayscale')}
         >
           <span className="flex items-start justify-between gap-2">
             <span className="min-w-0">
-              <span className="block text-[15px] font-semibold leading-tight text-navy-900">{p.name}</span>
+              <span className="block text-sm font-semibold leading-snug text-navy-900">{p.name}</span>
               <span className="mt-0.5 block text-xs text-slate-500">{p.insurer} · UIN {p.uin}</span>
             </span>
             <span
               className={cn(
-                'shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium',
-                p.category === 'TERM' ? 'bg-blue-50 text-blue-800' : 'bg-violet-50 text-violet-800',
+                'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold',
+                p.category === 'TERM'
+                  ? 'bg-sky-50 text-sky-800'
+                  : p.category === 'HEALTH'
+                    ? 'bg-emerald-50 text-emerald-800'
+                    : 'bg-violet-50 text-violet-800',
               )}
             >
-              {p.category === 'TERM' ? 'Term' : 'Savings'}
+              {p.category === 'TERM' ? 'Term' : p.category === 'HEALTH' ? 'Health' : 'Savings'}
             </span>
           </span>
 
@@ -85,7 +89,7 @@ export function ProductCard({ product: p, selected, confidence, reason, onSelect
               <ProgressIndicator value={confidence ?? 0} label="Recommendation confidence" tone="warning" className="flex-1" />
               <span className="text-xs font-semibold tabular-nums text-slate-800">{confidence ?? 0}%</span>
             </div>
-            <button type="button" onClick={onWhy} className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline">
+            <button type="button" onClick={onWhy} className="inline-flex items-center gap-1 text-xs font-medium text-sky-700 hover:underline">
               <CircleHelp className="size-3.5" aria-hidden /> Why this?
             </button>
           </div>

@@ -1,7 +1,9 @@
 import * as React from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, FileText } from 'lucide-react'
-import { DOC_SUMMARIES, getSummary, type WorkflowDoc } from '@/data/mock'
+import { getSummary, type DocCategory, type DocSummary, type Product, type WorkflowDoc } from '@/data/mock'
+import { buildDocSummaryFromProfile } from '@/agents/productOnboardingAgent'
+import type { AgentProfile } from '@/agents/onboardingTypes'
 import { cn, formatBytes } from '@/lib/utils'
 import { useStore } from '@/store'
 import { Button } from '@/components/ui/button'
@@ -11,16 +13,22 @@ import { ActionBar, ContentPanel, EmptyState, StatusBadge } from '@/components/p
 import { DataTable, type Column } from '@/components/data-table'
 import { WorkflowLayout } from '@/components/workflow'
 
+function resolveSummary(category: DocCategory, active: Product | null, agentProfile?: AgentProfile | null): DocSummary {
+  if (active && agentProfile) return buildDocSummaryFromProfile(category, active, agentProfile)
+  return getSummary(category, active)
+}
+
 function DocumentViewer({ doc, page, setPage }: { doc: WorkflowDoc; page: number; setPage: (p: number) => void }) {
-  const { active } = useStore()
-  const summary = getSummary(doc.category, active)
+  const { active, customRecords } = useStore()
+  const agentProfile = active ? customRecords[active.id]?.agentProfile : null
+  const summary = resolveSummary(doc.category, active, agentProfile)
   const clauses = summary.clauses.filter((c) => c.page === page)
   const fields = summary.extracted.filter((e) => e.page === page)
   const hasContent = clauses.length + fields.length > 0
   const go = (p: number) => setPage(Math.max(1, Math.min(summary.pages, p)))
 
   return (
-    <div className="flex min-w-0 flex-col rounded-lg border border-slate-200">
+    <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200/90">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-slate-50 px-3 py-2">
         <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">Document Viewer</span>
         <div className="flex items-center gap-1.5 text-[13px] text-slate-600">
@@ -57,7 +65,7 @@ function DocumentViewer({ doc, page, setPage }: { doc: WorkflowDoc; page: number
             </div>
           ))}
           {fields.map((f) => (
-            <div key={f.label} className="rounded border-l-2 border-blue-500 bg-blue-50 px-2.5 py-2 text-xs text-slate-800">
+            <div key={f.label} className="rounded border-l-2 border-sky-500 bg-sky-50 px-2.5 py-2 text-xs text-slate-800">
               <span className="font-semibold">{f.label}:</span> {f.value}
             </div>
           ))}
@@ -76,7 +84,7 @@ function DocumentViewer({ doc, page, setPage }: { doc: WorkflowDoc; page: number
           <span className="size-2.5 rounded-sm bg-amber-400" /> Important clause
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-sm bg-blue-500" /> Extracted value
+          <span className="size-2.5 rounded-sm bg-sky-500" /> Extracted value
         </span>
       </div>
     </div>
@@ -86,7 +94,8 @@ function DocumentViewer({ doc, page, setPage }: { doc: WorkflowDoc; page: number
 export default function DocumentSummary() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const { docs, active } = useStore()
+  const { docs, active, customRecords } = useStore()
+  const agentProfile = active ? customRecords[active.id]?.agentProfile : null
   const uploaded = docs.filter((d) => d.status === 'Uploaded')
   const fromParam = uploaded.find((d) => d.category === params.get('type'))
   const [selectedId, setSelectedId] = React.useState<string | undefined>(fromParam?.id ?? uploaded[0]?.id)
@@ -101,7 +110,7 @@ export default function DocumentSummary() {
   }, [fromParam, params])
 
   const selected = uploaded.find((d) => d.id === selectedId)
-  const summary = selected ? getSummary(selected.category, active) : undefined
+  const summary = selected ? resolveSummary(selected.category, active, agentProfile) : undefined
   const select = (d: WorkflowDoc) => {
     setSelectedId(d.id)
     setPage(1)
@@ -122,11 +131,11 @@ export default function DocumentSummary() {
       ),
     },
     { key: 'type', header: 'Document Type', cell: (d) => d.category },
-    { key: 'desc', header: 'Brief Description', cell: (d) => <span className="block min-w-56 max-w-xs whitespace-normal text-slate-600">{DOC_SUMMARIES[d.category].description}</span> },
-    { key: 'key', header: 'Key Info', align: 'right', cell: (d) => <span className="tabular-nums">{DOC_SUMMARIES[d.category].keyInfo.length}</span> },
-    { key: 'clauses', header: 'Clauses', align: 'right', cell: (d) => <span className="tabular-nums">{DOC_SUMMARIES[d.category].clauses.length}</span> },
-    { key: 'fields', header: 'Extracted', align: 'right', cell: (d) => <span className="tabular-nums">{DOC_SUMMARIES[d.category].extracted.length}</span> },
-    { key: 'pages', header: 'Pages', align: 'right', cell: (d) => <span className="tabular-nums">{DOC_SUMMARIES[d.category].pages}</span> },
+    { key: 'desc', header: 'Brief Description', cell: (d) => <span className="block min-w-56 max-w-xs whitespace-normal text-slate-600">{resolveSummary(d.category, active, agentProfile).description}</span> },
+    { key: 'key', header: 'Key Info', align: 'right', cell: (d) => <span className="tabular-nums">{resolveSummary(d.category, active, agentProfile).keyInfo.length}</span> },
+    { key: 'clauses', header: 'Clauses', align: 'right', cell: (d) => <span className="tabular-nums">{resolveSummary(d.category, active, agentProfile).clauses.length}</span> },
+    { key: 'fields', header: 'Extracted', align: 'right', cell: (d) => <span className="tabular-nums">{resolveSummary(d.category, active, agentProfile).extracted.length}</span> },
+    { key: 'pages', header: 'Pages', align: 'right', cell: (d) => <span className="tabular-nums">{resolveSummary(d.category, active, agentProfile).pages}</span> },
     { key: 'status', header: 'Processing Status', cell: () => <StatusBadge status="Processed" /> },
     {
       key: 'actions',
@@ -214,11 +223,11 @@ export default function DocumentSummary() {
                     </thead>
                     <tbody>
                       {summary.extracted.map((e) => (
-                        <tr key={e.label} className={cn('border-b last:border-0', page === e.page && 'bg-blue-50/60')}>
+                        <tr key={e.label} className={cn('border-b last:border-0', page === e.page && 'bg-sky-50/70')}>
                           <td className="px-1 py-2 font-medium text-slate-900">{e.label}</td>
                           <td className="px-1 py-2 text-slate-700">{e.value}</td>
                           <td className="px-1 py-2 text-right">
-                            <button onClick={() => setPage(e.page)} className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-xs text-blue-700 hover:bg-blue-50" aria-label={`Go to page ${e.page}`}>
+                            <button type="button" onClick={() => setPage(e.page)} className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs font-medium text-sky-700 transition-colors hover:bg-sky-50" aria-label={`Go to page ${e.page}`}>
                               p.{e.page}
                             </button>
                           </td>
