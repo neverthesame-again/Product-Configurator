@@ -12,6 +12,7 @@ import {
   type WorkflowDoc,
 } from '@/data/mock'
 import { getFlagshipDocs } from '@/data/flagshipProducts'
+import { premiumScriptApi } from '@/api/premiumScriptApi'
 import { productRegistryApi, type PersistedProductRecord } from '@/api/productRegistryApi'
 import { clearDocumentFiles, getDocumentFile } from '@/agents/documentFileRegistry'
 import type { AgentLogEntry, AgentProfile, AgentRunState, AgentStepId, AgentStepState } from '@/agents/onboardingTypes'
@@ -435,6 +436,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           'info',
           `Onboarded "${product.name}" in browser storage (local SQL DB offline — will sync automatically when online).`,
         )
+      }
+
+      if (profile?.premiumScript) {
+        try {
+          await premiumScriptApi.save(record, profile.premiumScript)
+          notify('success', `Premium script saved — "${product.name}" is now available on the Illustrations page.`)
+        } catch (err) {
+          notify('info', `Premium script needs a fix under Calculation Rules: ${err instanceof Error ? err.message : 'not saved'}`)
+        }
       }
 
       return { product, dbSaved }

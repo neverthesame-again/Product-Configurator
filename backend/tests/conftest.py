@@ -1,5 +1,10 @@
 import os
+import shutil
+import socket
+import subprocess
 import tempfile
+import time
+import urllib.request
 from pathlib import Path
 
 # Configure the app BEFORE it is imported: no simulated latency, throw-away quote database.
@@ -18,6 +23,45 @@ def number_for(age: int, gender: str | None = None) -> str:
         if p["age"] == age and (gender is None or p["gender"] == gender):
             return p["number"]
     raise LookupError(f"no demo profile aged {age}")
+
+
+def _calculation_service():
+    """Premiums are computed by Groovy scripts in calculation-service, so tests need it running."""
+    service = Path(__file__).resolve().parents[2] / "calculation-service"
+    jar = next(iter(service.glob("target/calculation-service-*.jar")), None)
+    java_home = os.environ.get("JAVA_HOME")
+    java = str(Path(java_home) / "bin" / "java") if java_home else shutil.which("java")
+    if jar is None or java is None:
+        pytest.exit("Build calculation-service first (mvn package) and make Java 21 available.", 1)
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    work = Path(tempfile.mkdtemp())
+    env = {**os.environ, "PORT": str(port), "PREMIUM_SCRIPTS_DIR": str(work / "scripts"),
+           "DB_URL": "jdbc:h2:mem:pytest;DB_CLOSE_DELAY=-1"}
+    shutil.copytree(service / "premium-scripts", work / "scripts")
+    log = open(work / "service.log", "w")
+    proc = subprocess.Popen([java, "-jar", str(jar)], cwd=work, env=env, stdout=log, stderr=subprocess.STDOUT)
+    url = f"http://127.0.0.1:{port}/bancs-calc"
+    for _ in range(120):
+        try:
+            urllib.request.urlopen(f"{url}/api/v1/premium-scripts", timeout=1)
+            break
+        except OSError:
+            time.sleep(0.5)
+    else:
+        proc.kill()
+        pytest.exit(f"calculation-service did not start; see {work / 'service.log'}", 1)
+    return proc, url
+
+
+@pytest.fixture(scope="session", autouse=True)
+def calculation_service():
+    proc, url = _calculation_service()
+    os.environ["CALCULATION_SERVICE_URL"] = url
+    yield url
+    proc.kill()
+    proc.wait()
 
 
 @pytest.fixture()

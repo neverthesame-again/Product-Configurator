@@ -153,6 +153,8 @@ export interface AgentProfile {
   documents: AgentDocumentSummary[]
   ratingBasis: RatingBasis
   samplePremium: AgentSamplePremium | null
+  /** Groovy premium script drafted from the documents; null when they state no premium rates. */
+  premiumScript?: string | null
   /** 0..1 */
   confidence: number
   /** document = read from file content; title = derived from document titles; fallback = rule-based template */

@@ -1,3 +1,4 @@
+import { PremiumScriptPanel } from '@/pages/PremiumScriptPanel'
 import * as React from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, ChevronRight, Pencil, Plus, Save, Search, Trash2 } from 'lucide-react'
@@ -445,6 +446,7 @@ export default function Configuration() {
       {section === 'validation-rules' && (
         <EditableTable title="E. Validation Rules" description="Event-specific business rules derived from the policy wording." noun="Rule" fields={RULE_FIELDS} rows={config.validationRules} onChange={(r) => updateConfig('validationRules', r)} filter={ev.filter} defaults={{ ...ev.defaults, id: nextRuleId(config.validationRules) }} toolbar={ev.control} canDelete={false} />
       )}
+      {section === 'calculation-rules' && <PremiumScriptPanel />}
       {section === 'calculation-rules' && (
         <EditableTable title="F. Calculation Rules" description="Formulas extracted for premium, benefit and value computations." noun="Calculation" fields={CALC_FIELDS} rows={config.calcRules} onChange={(r) => updateConfig('calcRules', r)} filter={ev.filter} defaults={ev.defaults} toolbar={ev.control} idPrefix="CR" />
       )}

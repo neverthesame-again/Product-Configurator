@@ -11,7 +11,7 @@
  *   - `structure` → benefits, riders, policy terms, exclusions, formulas, key facts
  */
 
-export type OnboardingTask = 'profile' | 'structure'
+export type OnboardingTask = 'profile' | 'structure' | 'premium'
 
 export interface OnboardingFile {
   name: string
@@ -177,6 +177,32 @@ const STRUCTURE_SCHEMA: Schema = obj({
 /* Prompts                                                             */
 /* ------------------------------------------------------------------ */
 
+const PREMIUM_SCHEMA: Schema = obj({
+  hasPremiumLogic: { type: 'BOOLEAN' },
+  script: str(),
+  notes: arr(str(), 6),
+})
+
+const PREMIUM_PROMPT = `Find the premium calculation logic in the attached document(s) and write it as ONE Groovy script.
+
+hasPremiumLogic: true only if the documents state actual premium rates (or a complete premium formula). Otherwise return false and an empty script. NEVER invent, estimate or interpolate a rate, rebate, factor, loading or tax.
+
+Script inputs (already defined): gender ('M'|'F'), age (int), smoker (boolean), sumAssured (number), policyTerm (int), ppt (e.g. 'REGULAR', 'LIMITED_10', 'SINGLE'), medicalLoadingPct (number).
+Helpers: money(x) rounds to 2 decimals; reject('NO_RATE', 'message') when the documents give no rate for the inputs.
+
+The script must end with return of this map:
+[rate_label: String, age_band: String, rate_per_1000_sa: number, base_premium: number, rebate_pct: number, rebate_amount: number,
+ ppt_factor: number, ppt_adjustment: number, medical_loading_pct: medicalLoadingPct, medical_loading_amount: number,
+ net_annual_premium: number, gst_pct: number,
+ modes: [YEARLY: [modal_loading_pct: number, modal_loading_amount: number, instalments_per_year: int, instalment_pre_gst: number,
+                  gst_amount: number, total_instalment: number, annual_premium_with_gst: number]]]
+with one entry in modes for every payment mode the product offers (YEARLY, HALF_YEARLY, QUARTERLY, MONTHLY).
+
+Allowed: def, numbers, strings, lists, maps, closures, if/else, ternary, ?:, arithmetic and comparisons, Math.round/ceil/floor/max/min/abs/pow, and the methods find, any, collect, collectEntries, containsKey, get, inject, sum, size.
+Not allowed (the script is rejected): imports, classes, methods, loops, switch, try, new, annotations, the '@' character.
+
+notes: up to 6 short notes on assumptions, missing rates or page numbers a reviewer should check.`
+
 export const SYSTEM_INSTRUCTION = [
   'You are the CoverNova Product Onboarding Agent, an expert analyst of Indian life and health insurance products (IRDAI regulated).',
   'You read insurer product documents (policy documents, product filings / File & Use, proposal forms, brochures, claim manuals) and extract a precise, structured product profile for a product catalogue, a buyer advisor and a premium quotation engine.',
@@ -211,6 +237,7 @@ function titleOnlyNote(req: OnboardingRequest): string {
 }
 
 export function buildPrompt(req: OnboardingRequest): string {
+  if (req.task === 'premium') return `${PREMIUM_PROMPT}\n\nDocuments in this batch:\n${documentList(req)}`
   if (req.task === 'structure') {
     return `Analyse the document(s) for ONE insurance product and return its configuration JSON for a policy administration system.
 
@@ -255,6 +282,7 @@ Field guidance:
 }
 
 export function schemaFor(task: OnboardingTask): Schema {
+  if (task === 'premium') return PREMIUM_SCHEMA
   return task === 'structure' ? STRUCTURE_SCHEMA : PROFILE_SCHEMA
 }
 
@@ -288,6 +316,7 @@ export function jsonTemplateFor(task: OnboardingTask): string {
 }
 
 export function maxTokensFor(task: OnboardingTask): number {
+  if (task === 'premium') return 12000
   return task === 'structure' ? 7000 : 5000
 }
 
@@ -299,8 +328,8 @@ const INLINE_MIME = new Set(['application/pdf', 'image/png', 'image/jpeg', 'imag
 const MAX_INLINE_BYTES_TOTAL = 18 * 1024 * 1024
 
 export function parseOnboardingRequest(body: Record<string, unknown>): OnboardingRequest | string {
-  const task = body.task === 'structure' ? 'structure' : body.task === 'profile' ? 'profile' : null
-  if (!task) return 'task must be "profile" or "structure"'
+  const task = body.task === 'structure' || body.task === 'profile' || body.task === 'premium' ? body.task : null
+  if (!task) return 'task must be "profile", "structure" or "premium"'
 
   const files: OnboardingFile[] = []
   let total = 0

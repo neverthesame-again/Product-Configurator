@@ -480,7 +480,7 @@ function buildFallbackStructure(type: Product['type'], name: string): {
 /* ------------------------------------------------------------------ */
 
 interface ServerAgentResponse {
-  task: 'profile' | 'structure'
+  task: 'profile' | 'structure' | 'premium'
   result: Record<string, unknown>
   elapsedMs: number
   attachedFiles: number
@@ -489,7 +489,7 @@ interface ServerAgentResponse {
 }
 
 async function callServerAgent(
-  task: 'profile' | 'structure',
+  task: 'profile' | 'structure' | 'premium',
   payload: {
     files: Array<{ name: string; mimeType: string; dataBase64: string }>
     documents: Array<{ name: string; category: string }>
@@ -706,7 +706,21 @@ export async function runProductOnboardingAgent(opts: RunOnboardingOptions): Pro
       onLog('structure', 'warning', `Structure extraction fell back to local template: ${msg}`)
     })
 
-  await Promise.all([profilePromise, structurePromise])
+  // Premium logic is only ever taken from document content, never from titles or model knowledge.
+  let premiumScript: string | null = null
+  let premiumNotes: string[] = []
+  const premiumPromise = inlineFiles.length
+    ? callServerAgent('premium', apiPayload, signal)
+        .then((resp) => {
+          premiumNotes = asStrArray(resp.result.notes)
+          if (resp.result.hasPremiumLogic === true) premiumScript = asStr(resp.result.script, '') || null
+        })
+        .catch((err) => {
+          onLog('rating', 'warning', `Premium logic extraction failed: ${err instanceof Error ? err.message : 'unknown error'}`)
+        })
+    : Promise.resolve()
+
+  await Promise.all([profilePromise, structurePromise, premiumPromise])
 
   /* ---------------- 4. VALIDATE & NORMALISE ---------------- */
   onStep('validate', { status: 'running', startedAt: Date.now(), detail: 'Validating UIN, eligibility ranges & policy events…' })
@@ -991,6 +1005,13 @@ export async function runProductOnboardingAgent(opts: RunOnboardingOptions): Pro
   })
   const pagesRead = documents.reduce((acc, d) => acc + (d.pages && d.pages > 0 ? d.pages : 0), 0)
 
+  if (premiumScript) {
+    warnings.unshift('Premium script was drafted from the document — check its rates under Calculation Rules.')
+    for (const note of premiumNotes) onLog('rating', 'info', note)
+  } else {
+    warnings.unshift('No premium logic was read from the documents — add the premium script under Calculation Rules.')
+  }
+
   const uniqueWarnings = Array.from(new Set(warnings)).slice(0, 5)
 
   onStep('validate', {
@@ -1152,6 +1173,7 @@ export async function runProductOnboardingAgent(opts: RunOnboardingOptions): Pro
     documents,
     ratingBasis,
     samplePremium,
+    premiumScript,
     confidence,
     source,
     warnings: uniqueWarnings,

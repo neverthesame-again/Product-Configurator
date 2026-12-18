@@ -14,6 +14,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from . import premium_scripts
+
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 DECISION_LABELS = {
@@ -51,8 +53,15 @@ def _load(name: str) -> Any:
 
 
 @lru_cache(maxsize=None)
-def products() -> list[dict[str, Any]]:
+def builtin_products() -> list[dict[str, Any]]:
     return _load("products.json")
+
+
+def products() -> list[dict[str, Any]]:
+    """Built-in products plus those onboarded with their own premium script (not cached: no restart needed)."""
+    builtin = builtin_products()
+    codes = {p["code"] for p in builtin}
+    return builtin + [p for p in premium_scripts.onboarded_products() if p["code"] not in codes]
 
 
 @lru_cache(maxsize=None)
@@ -63,11 +72,6 @@ def disease_master() -> dict[str, Any]:
 @lru_cache(maxsize=None)
 def rules() -> dict[str, Any]:
     return _load("uw_rules.json")
-
-
-@lru_cache(maxsize=None)
-def rate_table() -> dict[str, Any]:
-    return _load("rate_table.json")
 
 
 @lru_cache(maxsize=None)
@@ -335,34 +339,17 @@ def medical_assess(codes: list[str]) -> dict[str, Any]:
 
 
 # --------------------------------------------------------------------------- pricing
-
-def age_band(age: int) -> str:
-    for band in rate_table()["age_bands"]:
-        lo, hi = (int(x) for x in band.split("-"))
-        if lo <= age <= hi:
-            return band
-    raise RulesError("NO_RATE_BAND", f"No illustrative rate band for age {age}.", field="age")
-
-
-def high_sa_rebate_pct(code: str, age: int, sa: float) -> float:
-    cfg = rate_table().get("high_sa_rebate", {}).get(code)
-    if not cfg:
-        return 0.0
-    group = next((g for g in cfg["age_groups"] if g["min_age"] <= age <= g["max_age"]), None)
-    if group is None:
-        return 0.0
-    for idx, band in enumerate(cfg["sa_bands"]):
-        if sa >= band["min"] and (band["max"] is None or sa < band["max"]):
-            return float(group["pct"][idx])
-    return 0.0
-
+# Rates, rebates, factors, loadings and GST live in one Groovy script per product:
+# calculation-service/premium-scripts/<CODE>/premium.groovy
 
 def ppt_years(ppt: str, term: int) -> int:
     if ppt == "SINGLE":
         return 1
     if ppt == "REGULAR":
         return term
-    if ppt.startswith("LIMITED_"):
+    if ppt == "LIMITED_TERM_MINUS_5":
+        return max(5, term - 5)
+    if ppt.startswith("LIMITED_") and ppt.split("_", 1)[1].isdigit():
         return int(ppt.split("_", 1)[1])
     raise RulesError("BAD_PPT", f"Unknown premium payment term '{ppt}'.", field="ppt")
 
@@ -370,53 +357,17 @@ def ppt_years(ppt: str, term: int) -> int:
 def compute_premium(*, product: dict[str, Any], gender: str, age: int, smoker: bool, sum_assured: float,
                     mode: str, ppt: str, term: int, medical_loading_pct: float = 0.0,
                     enforce_min: bool = True) -> dict[str, Any]:
-    """base -> high-SA rebate -> limited-pay factor -> medical loading -> modal loading -> GST."""
-    rt = rate_table()
-    band = age_band(age)
-    smoke_key = "Y" if (smoker and product.get("smoker_rates")) else "N"
+    """Run the product's premium script, then apply the product's minimum-instalment limit."""
     try:
-        rate = rt["rates"][product["code"]][gender][smoke_key][band]
-    except KeyError:
-        raise RulesError("NO_RATE", f"No illustrative rate for {product['code']} / {gender} / {band}.") from None
+        result = premium_scripts.calculate(product["code"], {
+            "gender": gender, "age": age, "smoker": smoker, "sum_assured": sum_assured, "policy_term": term,
+            "ppt": ppt, "mode": mode, "medical_loading_pct": medical_loading_pct,
+        })
+    except premium_scripts.ScriptError as exc:
+        raise RulesError(exc.code, exc.message, field="mode" if exc.code == "BAD_MODE" else None,
+                         status=exc.status) from None
 
-    base = rate * sum_assured / 1000.0
-    rebate_pct = high_sa_rebate_pct(product["code"], age, sum_assured)
-    rebate_amt = base * rebate_pct / 100.0
-    after_rebate = base - rebate_amt
-
-    factors = rt.get("ppt_factors", {})
-    if ppt == "SINGLE":
-        ppt_factor = float(rt.get("single_premium_term_factor", 0.78)) * term
-    else:
-        ppt_factor = float(factors.get(ppt, 1.0))
-    ppt_adj = after_rebate * (ppt_factor - 1.0)
-    adjusted = after_rebate + ppt_adj
-
-    med_amt = adjusted * medical_loading_pct / 100.0
-    net_annual = adjusted + med_amt  # annual (or single) premium before modal loading and GST
-
-    gst_pct = float(rt["gst_pct"])
-    is_single = ppt == "SINGLE"
-    modes: dict[str, Any] = {}
-    for m in (["YEARLY"] if is_single else product["premium_modes"]):
-        ml = 0.0 if is_single else float(product.get("modal_loading", {}).get(m, 0.0))
-        per_year = 2 if m == "HALF_YEARLY" else 1
-        inst = net_annual * (1.0 + ml) / per_year
-        gst = inst * gst_pct / 100.0
-        modes[m] = {
-            "modal_loading_pct": round(ml * 100, 2),
-            "instalments_per_year": per_year,
-            "instalment_pre_gst": r2(inst),
-            "gst_amount": r2(gst),
-            "total_instalment": r2(inst + gst),
-            "annual_premium_with_gst": r2((inst + gst) * per_year),
-        }
-
-    sel_mode = "YEARLY" if is_single else mode
-    if sel_mode not in modes:
-        raise RulesError("BAD_MODE", f"Premium mode '{mode}' is not offered for this product.", field="mode")
-    sel = modes[sel_mode]
-
+    sel_mode, sel, modes = result["mode"], result, result["modes"]
     min_inst = product.get("min_instalment_premium")
     if enforce_min and min_inst and sel["instalment_pre_gst"] < min_inst:
         per_unit = sel["instalment_pre_gst"] / sum_assured if sum_assured else 0
@@ -433,31 +384,7 @@ def compute_premium(*, product: dict[str, Any], gender: str, age: int, smoker: b
             field="sum_assured",
             suggestion=("Try to " + " ".join(tips) + ".") if tips else None,
         )
-
-    return {
-        "rate_label": rt["_label"],
-        "age_band": band,
-        "rate_per_1000_sa": rate,
-        "base_premium": r2(base),
-        "rebate_pct": rebate_pct,
-        "rebate_amount": r2(rebate_amt),
-        "ppt_factor": round(ppt_factor, 4),
-        "ppt_adjustment": r2(ppt_adj),
-        "medical_loading_pct": medical_loading_pct,
-        "medical_loading_amount": r2(med_amt),
-        "net_annual_premium": r2(net_annual),
-        "mode": sel_mode,
-        "modal_loading_pct": sel["modal_loading_pct"],
-        "modal_loading_amount": r2(net_annual * sel["modal_loading_pct"] / 100.0),
-        "instalments_per_year": sel["instalments_per_year"],
-        "instalment_pre_gst": sel["instalment_pre_gst"],
-        "gst_pct": gst_pct,
-        "gst_amount": sel["gst_amount"],
-        "total_instalment": sel["total_instalment"],
-        "annual_premium_with_gst": sel["annual_premium_with_gst"],
-        "modes": modes,
-        "single_premium": is_single,
-    }
+    return result
 
 
 # --------------------------------------------------------------------------- financial underwriting
