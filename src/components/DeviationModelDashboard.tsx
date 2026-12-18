@@ -28,6 +28,7 @@ import {
 } from 'lucide-react'
 import { premiumScriptApi, PremiumScriptError } from '@/api/premiumScriptApi'
 import { generateHaikuPremiumGroovyScript, generatePremiumGroovyScript } from '@/agents/premiumScriptGenerator'
+import { computeLocalDeviationFallback } from '@/lib/localDeviationFallback'
 import type { AgentEligibility, RatingBasis } from '@/agents/onboardingTypes'
 import type { Product } from '@/data/mock'
 import type {
@@ -194,7 +195,31 @@ export function DeviationModelDashboard(props: DeviationModelDashboardProps) {
             }
           }
         } else if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Could not run deviation analysis.')
+          // Graceful browser-side fallback when dev middleware is offline or running in static build
+          const elig = eligibility ?? DEFAULT_ELIG
+          const draftInput = {
+            code: productCode,
+            name: productName,
+            uin,
+            insurer,
+            type: productType,
+            ratingBasis,
+            eligibility: elig,
+          }
+          const fallbackPrimary = vertexScript?.trim() || generatePremiumGroovyScript(draftInput)
+          const fallbackValidator = haikuScript?.trim() || generateHaikuPremiumGroovyScript(draftInput, fallbackPrimary)
+          setReport(
+            computeLocalDeviationFallback({
+              productCode,
+              productName,
+              uin,
+              productType,
+              eligibility: elig,
+              inputMapping,
+              vertexScript: fallbackPrimary,
+              haikuScript: fallbackValidator,
+            }),
+          )
         }
       } finally {
         if (!cancelled) setLoading(false)

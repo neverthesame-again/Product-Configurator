@@ -349,17 +349,31 @@ export function Notice({
 }) {
   const n = NOTICE[tone]
   return (
-    <div role={tone === 'error' ? 'alert' : 'status'} className={cn('flex flex-wrap items-start gap-3 rounded-xl border px-4 py-3', n.cls)}>
-      <span className="mt-0.5 shrink-0 [&_svg]:size-4" aria-hidden>{n.icon}</span>
-      <div className="min-w-0 flex-1 text-xs leading-relaxed">
-        <p className="text-sm font-semibold">{title}</p>
-        {children && <div className="mt-0.5 opacity-90">{children}</div>}
+    <div
+      role={tone === 'error' ? 'alert' : 'status'}
+      className={cn('flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl border px-4 py-3.5', n.cls)}
+    >
+      <div className="flex min-w-[260px] flex-1 items-start gap-3">
+        <span className="mt-0.5 shrink-0 [&_svg]:size-4" aria-hidden>{n.icon}</span>
+        <div className="min-w-0 flex-1 text-xs leading-relaxed">
+          <p className="text-sm font-semibold leading-snug">{title}</p>
+          {children && <div className="mt-1 opacity-90">{children}</div>}
+        </div>
       </div>
-      {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
-      {onDismiss && (
-        <button type="button" onClick={onDismiss} aria-label="Dismiss notification" className="rounded-lg p-1 opacity-75 transition-opacity hover:bg-black/5 hover:opacity-100">
-          <X className="size-4" />
-        </button>
+      {(action || onDismiss) && (
+        <div className="flex flex-wrap items-center gap-2 pl-7 sm:pl-0">
+          {action}
+          {onDismiss && (
+            <button
+              type="button"
+              onClick={onDismiss}
+              aria-label="Dismiss notification"
+              className="rounded-lg p-1 opacity-75 transition-opacity hover:bg-black/5 hover:opacity-100"
+            >
+              <X className="size-4" />
+            </button>
+          )}
+        </div>
       )}
     </div>
   )

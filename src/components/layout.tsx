@@ -6,7 +6,6 @@ import {
   ClipboardCheck,
   Compass,
   FolderOpen,
-  Image as ImageIcon,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -41,7 +40,6 @@ const STUDIO_NAV = [
   { to: '/workflow', label: 'Config Studio', icon: SlidersHorizontal },
   { to: '/documents', label: 'Document Vault', icon: FolderOpen },
   { to: '/approvals', label: 'Approvals', icon: ClipboardCheck },
-  { to: '/illustrations', label: 'Illustrations', icon: ImageIcon },
   { to: '/settings', label: 'Settings', icon: Settings },
 ]
 
