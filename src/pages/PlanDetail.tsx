@@ -34,6 +34,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/form'
 import { Modal, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/overlay'
 import { ContentPanel, FormField, StatusBadge } from '@/components/page'
+import { DeviationModelDashboard } from '@/components/DeviationModelDashboard'
 import { RotatingPlanOrb } from '@/components/Visual3D'
 
 /* ---------- Shared Remote Calculation Hook & Status Pill ---------- */
@@ -1233,6 +1234,33 @@ export default function PlanDetail() {
           if (basis === 'AVIVA-DS' || (!basis && product.type === 'Retirement')) return <PosDhanSurakshaSimulator />
           return <AvivaShieldSimulator />
         })()}
+      </ContentPanel>
+
+      {/* Actuarial Premium Calculation Deviation & Launch Readiness */}
+      <ContentPanel
+        title="Premium Calculation Deviation & Launch Readiness"
+        description="Graphical actuarial verification of premium calculations across synthetic applicant profiles, classified by R/E/T/A/S taxonomy and TOL-01..TOL-06 tolerance rules."
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => openStudio('/workflow/configuration/calculation-rules')}
+          >
+            <SlidersHorizontal className="size-3.5" /> Open Groovy Logic in Studio
+          </Button>
+        }
+      >
+        <DeviationModelDashboard
+          productCode={product.id}
+          productName={product.name}
+          uin={product.uin}
+          productType={product.type}
+          insurer={product.insurer}
+          ratingBasis={agentProfile?.ratingBasis}
+          eligibility={agentProfile?.eligibility}
+          vertexScript={agentProfile?.premiumScript || undefined}
+          haikuScript={agentProfile?.haikuPremiumScript || undefined}
+        />
       </ContentPanel>
 
       {/* Simple 3-Step Summary Strip */}

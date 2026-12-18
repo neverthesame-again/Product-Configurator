@@ -11,7 +11,7 @@
  *   - `structure` → benefits, riders, policy terms, exclusions, formulas, key facts
  */
 
-export type OnboardingTask = 'profile' | 'structure' | 'premium'
+export type OnboardingTask = 'profile' | 'structure' | 'premium' | 'premium-haiku'
 
 export interface OnboardingFile {
   name: string
@@ -237,7 +237,9 @@ function titleOnlyNote(req: OnboardingRequest): string {
 }
 
 export function buildPrompt(req: OnboardingRequest): string {
-  if (req.task === 'premium') return `${PREMIUM_PROMPT}\n\nDocuments in this batch:\n${documentList(req)}`
+  if (req.task === 'premium' || req.task === 'premium-haiku') {
+    return `${PREMIUM_PROMPT}\n\nDocuments in this batch:\n${documentList(req)}`
+  }
   if (req.task === 'structure') {
     return `Analyse the document(s) for ONE insurance product and return its configuration JSON for a policy administration system.
 
@@ -282,7 +284,7 @@ Field guidance:
 }
 
 export function schemaFor(task: OnboardingTask): Schema {
-  if (task === 'premium') return PREMIUM_SCHEMA
+  if (task === 'premium' || task === 'premium-haiku') return PREMIUM_SCHEMA
   return task === 'structure' ? STRUCTURE_SCHEMA : PROFILE_SCHEMA
 }
 
@@ -316,7 +318,7 @@ export function jsonTemplateFor(task: OnboardingTask): string {
 }
 
 export function maxTokensFor(task: OnboardingTask): number {
-  if (task === 'premium') return 12000
+  if (task === 'premium' || task === 'premium-haiku') return 12000
   return task === 'structure' ? 7000 : 5000
 }
 
@@ -328,8 +330,14 @@ const INLINE_MIME = new Set(['application/pdf', 'image/png', 'image/jpeg', 'imag
 const MAX_INLINE_BYTES_TOTAL = 18 * 1024 * 1024
 
 export function parseOnboardingRequest(body: Record<string, unknown>): OnboardingRequest | string {
-  const task = body.task === 'structure' || body.task === 'profile' || body.task === 'premium' ? body.task : null
-  if (!task) return 'task must be "profile", "structure" or "premium"'
+  const task =
+    body.task === 'structure' ||
+    body.task === 'profile' ||
+    body.task === 'premium' ||
+    body.task === 'premium-haiku'
+      ? body.task
+      : null
+  if (!task) return 'task must be "profile", "structure", "premium" or "premium-haiku"'
 
   const files: OnboardingFile[] = []
   let total = 0

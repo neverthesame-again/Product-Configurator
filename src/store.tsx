@@ -21,9 +21,11 @@ import {
   buildValidationFromProfile,
   createInitialAgentRun,
   createInitialSteps,
+  inferRatingBasis,
   isInvalidProductName,
   runProductOnboardingAgent,
 } from '@/agents/productOnboardingAgent'
+import { generateHaikuPremiumGroovyScript, generatePremiumGroovyScript } from '@/agents/premiumScriptGenerator'
 import { cn, uid } from '@/lib/utils'
 
 export const REGISTERED_PRODUCTS_STORAGE_KEY = 'covernova_registered_products_v1'
@@ -438,13 +440,42 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         )
       }
 
-      if (profile?.premiumScript) {
-        try {
-          await premiumScriptApi.save(record, profile.premiumScript)
-          notify('success', `Premium script saved — "${product.name}" is now available on the Illustrations page.`)
-        } catch (err) {
-          notify('info', `Premium script needs a fix under Calculation Rules: ${err instanceof Error ? err.message : 'not saved'}`)
-        }
+      const draftInput = {
+        code: product.id,
+        name: product.name,
+        uin: product.uin,
+        insurer: product.insurer,
+        type: product.type,
+        ratingBasis: profile?.ratingBasis ?? inferRatingBasis(product.type, product.insurer, ['REGULAR']),
+        eligibility: profile?.eligibility ?? {
+          entryAgeMin: 18,
+          entryAgeMax: 60,
+          maturityAgeMin: 28,
+          maturityAgeMax: 75,
+          policyTermMin: 10,
+          policyTermMax: 25,
+          sumAssuredMin: 500_000,
+          sumAssuredMax: null,
+          premiumModes: ['YEARLY', 'HALF_YEARLY', 'MONTHLY'],
+          pptOptions: ['REGULAR', 'LIMITED_10', 'LIMITED_15'],
+          minInstalmentPremium: null,
+        },
+      }
+      const scriptToSave = profile?.premiumScript?.trim() || generatePremiumGroovyScript(draftInput)
+      const haikuScriptToSave =
+        profile?.haikuPremiumScript?.trim() || generateHaikuPremiumGroovyScript(draftInput, scriptToSave)
+
+      try {
+        await premiumScriptApi.save(record, scriptToSave, haikuScriptToSave)
+        notify(
+          'success',
+          `Created premium calculation script in calculation-service/premium-scripts/${product.id}/ — inspect & verify under Calculation Rules.`,
+        )
+      } catch (err) {
+        notify(
+          'info',
+          `Premium script needs a fix under Calculation Rules: ${err instanceof Error ? err.message : 'not saved'}`,
+        )
       }
 
       return { product, dbSaved }

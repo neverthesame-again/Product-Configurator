@@ -140,6 +140,14 @@ public class PremiumScriptService {
         return run(compiled.type(), in);
     }
 
+    /** Compiles and runs an arbitrary unsaved Groovy script in the sandbox for live simulation. */
+    public Map<String, Object> simulate(String source, Inputs in) {
+        if (source == null || source.isBlank()) {
+            throw new ScriptRejectedException("SCRIPT_INVALID", "The script is empty.");
+        }
+        return run(compile(source), in);
+    }
+
     private Map<String, Object> run(Class<?> type, Inputs in) {
         Binding binding = new Binding();
         binding.setVariable("gender", in.gender());

@@ -13,7 +13,6 @@ import Processing from '@/pages/Processing'
 import Configuration from '@/pages/Configuration'
 import DocumentSummary from '@/pages/DocumentSummary'
 import Validation from '@/pages/Validation'
-import IllustrationsPage from '@/pages/illustrations/IllustrationsPage'
 import ProposalPlaceholderPage from '@/pages/illustrations/ProposalPlaceholderPage'
 import { Approvals, DocumentRepository, SettingsPage } from '@/pages/Secondary'
 

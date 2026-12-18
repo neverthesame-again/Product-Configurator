@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils'
 import { useStore } from '@/store'
 import { Button } from '@/components/ui/button'
 import { ActionBar, ContentPanel, EmptyState, Notice, ProgressIndicator, StatusBadge } from '@/components/page'
+import { DeviationModelDashboard } from '@/components/DeviationModelDashboard'
 import { WorkflowLayout } from '@/components/workflow'
 
 function formatDuration(ms: number): string {
@@ -110,6 +111,9 @@ export default function Processing() {
           title={`Product onboarded & live in CoverNova${preview.name ? ` — ${preview.name}` : ''}`}
           action={
             <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="outline" onClick={() => navigate('/workflow/configuration/calculation-rules')}>
+                <Sparkles className="size-3.5" /> Inspect &amp; Simulate Groovy Script
+              </Button>
               {targetProductId && (
                 <Button size="sm" variant="outline" onClick={() => navigate(`/plans/${targetProductId}`)}>
                   Open Plan Page <ExternalLink className="size-3.5" />
@@ -442,6 +446,32 @@ export default function Processing() {
             </ul>
           )}
         </div>
+      )}
+
+      {/* Graphical Deviation & Launch Readiness Summary right after onboarding completes */}
+      {isDone && targetProductId && (
+        <ContentPanel
+          title="Premium Calculation Deviation & Launch Readiness"
+          description="Actuarial verification of the generated Groovy premium calculation script across boundary ages, payment frequencies, and underwriting profiles."
+          actions={
+            <Button size="sm" variant="outline" onClick={() => navigate('/workflow/configuration/calculation-rules')}>
+              <Sparkles className="size-3.5" /> Open Full Deviation Register
+            </Button>
+          }
+        >
+          <DeviationModelDashboard
+            productCode={targetProductId}
+            productName={preview.name || active?.name || targetProductId}
+            uin={preview.uin || active?.uin || '—'}
+            productType={preview.type || active?.type}
+            insurer={preview.insurer || active?.insurer}
+            ratingBasis={agentRun.profile?.ratingBasis}
+            eligibility={agentRun.profile?.eligibility}
+            vertexScript={agentRun.profile?.premiumScript || undefined}
+            haikuScript={agentRun.profile?.haikuPremiumScript || undefined}
+            compact
+          />
+        </ContentPanel>
       )}
 
       <ActionBar

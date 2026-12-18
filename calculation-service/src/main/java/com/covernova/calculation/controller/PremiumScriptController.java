@@ -24,7 +24,8 @@ public class PremiumScriptController {
             @JsonProperty("sum_assured") double sumAssured,
             @JsonProperty("policy_term") int policyTerm,
             String ppt, String mode,
-            @JsonProperty("medical_loading_pct") double medicalLoadingPct
+            @JsonProperty("medical_loading_pct") double medicalLoadingPct,
+            String script
     ) {}
 
     private final PremiumScriptService scripts;
@@ -58,12 +59,25 @@ public class PremiumScriptController {
     /** Runs the product's script and returns the full breakdown with the requested payment mode selected. */
     @PostMapping("/{code}/calculate")
     public Map<String, Object> calculate(@PathVariable String code, @RequestBody CalculateRequest req) {
+        return runCalculation(code, req, false);
+    }
+
+    /** Runs either an inline unsaved Groovy script or the saved script for interactive launch simulation. */
+    @PostMapping("/{code}/simulate")
+    public Map<String, Object> simulate(@PathVariable String code, @RequestBody CalculateRequest req) {
+        return runCalculation(code, req, true);
+    }
+
+    private Map<String, Object> runCalculation(String code, CalculateRequest req, boolean allowInlineScript) {
         String ppt = req.ppt() == null ? "REGULAR" : req.ppt();
         boolean single = "SINGLE".equals(ppt);
         String mode = single ? "YEARLY" : (req.mode() == null ? "YEARLY" : req.mode());
-        Map<String, Object> result = scripts.calculate(code, new PremiumScriptService.Inputs(
+        PremiumScriptService.Inputs inputs = new PremiumScriptService.Inputs(
                 "F".equalsIgnoreCase(req.gender()) ? "F" : "M", req.age(), req.smoker(), req.sumAssured(),
-                req.policyTerm(), ppt, mode, req.medicalLoadingPct()));
+                req.policyTerm(), ppt, mode, req.medicalLoadingPct());
+        Map<String, Object> result = (allowInlineScript && req.script() != null && !req.script().isBlank())
+                ? scripts.simulate(req.script(), inputs)
+                : scripts.calculate(code, inputs);
 
         Map<?, ?> modes = (Map<?, ?>) result.get("modes");
         if (!(modes.get(mode) instanceof Map<?, ?> chosen)) {
