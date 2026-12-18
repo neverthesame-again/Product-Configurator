@@ -9,9 +9,11 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  Network,
   Plus,
   Search,
   Settings,
+  ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
   User,
@@ -29,6 +31,8 @@ import {
 
 const NAV = [
   { to: '/advisor', label: 'Guided Buyer Advisor', icon: MessageSquare },
+  { to: '/risk-manager', label: 'Risk Manager', icon: ShieldAlert },
+  { to: '/bancs-configurator', label: 'BaNCS Configurator', icon: Network },
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/products', label: 'Product Search', icon: Search },
   { to: '/workflow', label: 'Product Configuration', icon: SlidersHorizontal },

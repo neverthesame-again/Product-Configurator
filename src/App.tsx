@@ -9,6 +9,8 @@ import Configuration from '@/pages/Configuration'
 import DocumentSummary from '@/pages/DocumentSummary'
 import Validation from '@/pages/Validation'
 import InsuranceAdvisor from '@/pages/InsuranceAdvisor'
+import RiskManager from '@/pages/RiskManager'
+import BancsConfigurator from '@/pages/BancsConfigurator'
 import { Approvals, DocumentRepository, SettingsPage } from '@/pages/Secondary'
 
 export default function App() {
@@ -17,6 +19,8 @@ export default function App() {
       <Route element={<AppShell />}>
         <Route index element={<Navigate to="/advisor" replace />} />
         <Route path="advisor" element={<InsuranceAdvisor />} />
+        <Route path="risk-manager" element={<RiskManager />} />
+        <Route path="bancs-configurator" element={<BancsConfigurator />} />
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="products" element={<ProductSearch />} />
         <Route path="workflow" element={<WorkflowIndex />} />
