@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Check, LoaderCircle, Lock, PanelRightOpen, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Notice, PageHeader } from '@/components/page'
+import { AssociatedPoliciesCards } from '@/components/AssociatedPoliciesCards'
 import { cn } from '@/lib/utils'
 import { ApiError, illustrationsApi as api } from '@/api/illustrationsApi'
 import { useAgentStream } from '@/hooks/useAgentStream'
@@ -316,7 +317,17 @@ export default function IllustrationsPage() {
                 verified={!!state.profile}
               />
               {state.fetchStatus === 'loading' && <ProfileSkeleton />}
-              {state.profile && <ProfileCard profile={state.profile} />}
+              {state.profile && (
+                <>
+                  <ProfileCard profile={state.profile} />
+                  <AssociatedPoliciesCards
+                    policies={state.profile.associated_policies ?? []}
+                    bancsCustomer={state.profile.bancs_customer}
+                    multiplicity={state.profile.policy_multiplicity}
+                    variant="identity"
+                  />
+                </>
+              )}
             </div>
           </StepSection>
 

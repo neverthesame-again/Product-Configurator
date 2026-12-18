@@ -12,6 +12,7 @@ from ..models.schemas import (
     AadhaarFetchIn, AadhaarOtpIn, AskIn, ProductSelectIn, QuoteIn, SessionOut, SuggestIn,
 )
 from ..services import qa, quote_store
+from ..services.bancs_service import fetch_customer_associated_policies
 from ..services.rules_engine import RulesError, disease_master, income_bands, score_products
 from ..state import bus, orchestrator, sessions
 
@@ -35,6 +36,25 @@ async def fetch_aadhaar(body: AadhaarFetchIn) -> dict[str, Any]:
     session = sessions.get(body.session_id)
     number = "".join(body.aadhaar.split())  # tolerate "1234 5678 9012"
     return await orchestrator.run_identity(session, number, "".join(body.otp.split()))
+
+
+@router.get("/bancs/associated-policies")
+async def get_bancs_associated_policies(
+    first_name: str | None = Query(default=None),
+    last_name: str | None = Query(default=None),
+    dob: str | None = Query(default=None, description="ISO YYYY-MM-DD or DD/MM/YYYY"),
+    full_name: str | None = Query(default=None),
+    party_cust_no: str | None = Query(default=None),
+) -> dict[str, Any]:
+    """Direct TCS BaNCS party search -> associated policies lookup."""
+    resolved_name = full_name or " ".join(p for p in (first_name, last_name) if p)
+    return await fetch_customer_associated_policies(
+        full_name=resolved_name,
+        dob_iso=dob,
+        first_name=first_name,
+        last_name=last_name,
+        party_cust_no=party_cust_no,
+    )
 
 
 @router.get("/income-bands")

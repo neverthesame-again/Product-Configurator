@@ -9,6 +9,7 @@
  *   with zero human underwriter intervention.
  */
 import { generateWithVertexLlm } from '@/api/llmClient'
+import { buildFallbackBancsPolicies, summarizePolicyMultiplicity } from '@/api/bancsPoliciesFallback'
 import {
   buildMLInputFromUnderwritingContext,
   predictUnderwritingGBDT,
@@ -806,6 +807,31 @@ function computeRiskAndRecommendation(
     impact_points: histImpact,
   })
 
+  // Rule 6: TCS BaNCS Existing Associated Policies (Policy Multiplicity Risk)
+  const bancsPolicies = snap.associated_policies ?? []
+  const polSummary = summarizePolicyMultiplicity(bancsPolicies)
+  const polImpact = polSummary.risk_impact_points
+  const polDimScore =
+    polSummary.active_policies >= 4
+      ? 25
+      : polSummary.active_policies === 3
+        ? 50
+        : polSummary.active_policies === 2
+          ? 70
+          : polSummary.active_policies === 1
+            ? 90
+            : 100
+  score += polImpact
+  rules.push({
+    rule_id: 'POL-BANCS-01',
+    dimension: 'Policy Multiplicity (BaNCS)',
+    name: 'Existing BaNCS Associated Policies Check',
+    status: polSummary.rule_status,
+    observed: `${polSummary.active_policies} active / ${polSummary.total_policies} total BaNCS policy(ies)`,
+    threshold: '≤ 1 active standard · ≥ 2 increases risk',
+    impact_points: polImpact,
+  })
+
   score = Math.min(98, Math.max(8, score))
   const tier: RiskAssessmentData['overall_risk_tier'] =
     score <= 30 ? 'LOW' : score <= 60 ? 'MODERATE' : score <= 85 ? 'HIGH' : 'CRITICAL'
@@ -875,6 +901,12 @@ function computeRiskAndRecommendation(
         detail: 'All 8 underwriting fields auto-populated directly from verified ITD & ABHA sources.',
       },
       {
+        dimension: 'Existing BaNCS Policies',
+        score: polDimScore,
+        status: polSummary.rule_status === 'PASS' ? 'STRONG' : polSummary.rule_status === 'FAIL' ? 'ALERT' : 'REVIEW',
+        detail: `${polSummary.active_policies} active / ${polSummary.total_policies} total BaNCS policy(ies) (+${polImpact} multiplicity risk pts).`,
+      },
+      {
         dimension: 'DPDP Consent Verification',
         score: 10,
         status: 'OPTIMAL',
@@ -892,6 +924,7 @@ function computeRiskAndRecommendation(
           : `Composite risk score is ${score}/100 (${tier}) · GBDT Classifier: ${ml.decision} (ML score ${ml.ml_score}/100). Automated underwriting evaluated ITR, ABHA & GBDT risk bounds and computed adjusted counter-offer terms where needed.`,
     evidence_references: [
       `ml_model:${ml.model_version}/${ml.decision}(${ml.confidence.toFixed(2)})`,
+      `bancs_policies:${polSummary.total_policies}_associated(${polSummary.active_policies}_active)`,
       'ITD e-Verify 3-Year ITR Bundle (AY 2023-24 to AY 2025-26)',
       'ABDM FHIR Diagnostic & Vitals Summary',
       'Auto-Filled Underwriting Questionnaire (uw-q-v2.0.0)',
@@ -1668,7 +1701,10 @@ function createFreshSnapshot(
     customer_name?: string
     age?: number
     gender?: 'M' | 'F' | 'O'
+    dob?: string | null
     masked_aadhaar?: string
+    bancs_customer?: import('../types/underwriting').BancsCustomerInfo | null
+    associated_policies?: import('../types/underwriting').AssociatedPolicy[]
     product_name?: string
     requested_sum_assured?: number
     annual_premium?: number
@@ -1684,6 +1720,10 @@ function createFreshSnapshot(
   const sa = payload.requested_sum_assured || 20_000_000
   const prem = payload.annual_premium || 42_000
   const mult = payload.hlv_multiplier || hlvMultiplierForAge(age)
+  const fallbackBancs = buildFallbackBancsPolicies(name)
+  const associatedPolicies = payload.associated_policies ?? fallbackBancs.associated_policies
+  const bancsCustomer = payload.bancs_customer ?? fallbackBancs.bancs_customer
+  const policyMultiplicity = summarizePolicyMultiplicity(associatedPolicies)
 
   const snap: UnderwritingApplicationSnapshot = {
     environment: 'LIVE',
@@ -1719,6 +1759,9 @@ function createFreshSnapshot(
       abha_address: `${handle}@abdm`,
       status: 'VERIFIED',
     },
+    bancs_customer: bancsCustomer,
+    associated_policies: associatedPolicies,
+    policy_multiplicity: policyMultiplicity,
     steps: makeInitialSteps(),
     consents: makeDefaultConsents(appId),
     documents: [],
@@ -1770,7 +1813,10 @@ export const localUnderwritingV1Engine = {
     customer_name?: string
     age?: number
     gender?: 'M' | 'F' | 'O'
+    dob?: string | null
     masked_aadhaar?: string
+    bancs_customer?: import('../types/underwriting').BancsCustomerInfo | null
+    associated_policies?: import('../types/underwriting').AssociatedPolicy[]
     product_name?: string
     requested_sum_assured?: number
     annual_premium?: number

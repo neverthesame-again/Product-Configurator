@@ -158,8 +158,12 @@ class Orchestrator:
             "product": {k: product[k] for k in ("code", "name", "insurer", "uin", "type", "category")},
             "applicant": {
                 "name": profile["name"], "age": profile["age"], "gender": profile["gender"],
+                "dob": profile.get("dob"),
                 "aadhaar_masked": profile["aadhaar_masked"], "state": profile["address"]["state"],
                 "district": profile["address"]["district"],
+                "bancs_customer": profile.get("bancs_customer"),
+                "associated_policies": profile.get("associated_policies") or [],
+                "policy_multiplicity": profile.get("policy_multiplicity"),
             },
             "inputs": {
                 "annual_income": income,

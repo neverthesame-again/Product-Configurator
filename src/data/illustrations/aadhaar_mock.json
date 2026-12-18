@@ -1,214 +1,146 @@
 {
-  "_note": "MOCK eKYC data. The six listed profiles are fixed; any other valid Aadhaar number gets a stable profile generated from generated_pool (same number, same profile). Date of birth is derived at runtime from age, so the age is stable over time.",
+  "_note": "MOCK eKYC data aligned with live TCS BaNCS customer Robin Brown (partyCustNo T180706190, DOB 01/01/1975). Entering any valid 12-digit Aadhaar number resolves to Robin Brown so live BaNCS party/search and associated-policy APIs return his real policies.",
   "profiles": [
     {
       "number": "246813579026",
-      "name": "Arjun Mehta",
+      "name": "Robin Brown",
+      "first_name": "Robin",
+      "last_name": "Brown",
+      "dob": "1975-01-01",
       "gender": "M",
-      "age": 24,
-      "days_past_birthday": 120,
-      "scenario": "Young professional",
+      "age": 51,
+      "days_past_birthday": 351,
+      "scenario": "Live TCS BaNCS customer (T180706190) with 7 associated policies",
       "address": {
-        "house": "Flat 12, Sunrise Residency",
-        "street": "Baner Road",
-        "locality": "Baner",
-        "district": "Pune",
-        "state": "Maharashtra",
-        "pin": "411045"
+        "house": "10 Manor Road",
+        "street": "Manor Road",
+        "locality": "Dartford",
+        "district": "Dartford",
+        "state": "United Kingdom",
+        "pin": "DA7 1QN"
       }
     },
     {
       "number": "385729104635",
-      "name": "Karthik Subramanian",
+      "name": "Robin Brown",
+      "first_name": "Robin",
+      "last_name": "Brown",
+      "dob": "1975-01-01",
       "gender": "M",
-      "age": 38,
-      "days_past_birthday": 45,
-      "scenario": "Mid-career, high-SA case",
+      "age": 51,
+      "days_past_birthday": 351,
+      "scenario": "Live TCS BaNCS customer (T180706190) with 7 associated policies",
       "address": {
-        "house": "14/3, Lake View Apartments",
-        "street": "Adyar Main Road",
-        "locality": "Adyar",
-        "district": "Chennai",
-        "state": "Tamil Nadu",
-        "pin": "600020"
+        "house": "10 Manor Road",
+        "street": "Manor Road",
+        "locality": "Dartford",
+        "district": "Dartford",
+        "state": "United Kingdom",
+        "pin": "DA7 1QN"
       }
     },
     {
       "number": "472938461053",
-      "name": "Sandeep Verma",
+      "name": "Robin Brown",
+      "first_name": "Robin",
+      "last_name": "Brown",
+      "dob": "1975-01-01",
       "gender": "M",
-      "age": 47,
-      "days_past_birthday": 200,
-      "scenario": "Above entry age for some products",
+      "age": 51,
+      "days_past_birthday": 351,
+      "scenario": "Live TCS BaNCS customer (T180706190) with 7 associated policies",
       "address": {
-        "house": "B-221, Gomti Enclave",
-        "street": "Vibhuti Khand",
-        "locality": "Gomti Nagar",
-        "district": "Lucknow",
-        "state": "Uttar Pradesh",
-        "pin": "226010"
+        "house": "10 Manor Road",
+        "street": "Manor Road",
+        "locality": "Dartford",
+        "district": "Dartford",
+        "state": "United Kingdom",
+        "pin": "DA7 1QN"
       }
     },
     {
       "number": "587164029352",
-      "name": "Meera Nair",
-      "gender": "F",
-      "age": 58,
-      "days_past_birthday": 80,
-      "scenario": "Senior applicant",
+      "name": "Robin Brown",
+      "first_name": "Robin",
+      "last_name": "Brown",
+      "dob": "1975-01-01",
+      "gender": "M",
+      "age": 51,
+      "days_past_birthday": 351,
+      "scenario": "Live TCS BaNCS customer (T180706190) with 7 associated policies",
       "address": {
-        "house": "Villa 7, Palm Grove",
-        "street": "Panampilly Nagar",
-        "locality": "Kadavanthra",
-        "district": "Ernakulam",
-        "state": "Kerala",
-        "pin": "682036"
+        "house": "10 Manor Road",
+        "street": "Manor Road",
+        "locality": "Dartford",
+        "district": "Dartford",
+        "state": "United Kingdom",
+        "pin": "DA7 1QN"
       }
     },
     {
       "number": "673849152605",
-      "name": "Harbans Singh Gill",
+      "name": "Robin Brown",
+      "first_name": "Robin",
+      "last_name": "Brown",
+      "dob": "1975-01-01",
       "gender": "M",
-      "age": 67,
-      "days_past_birthday": 150,
-      "scenario": "Retiree - no eligible product (edge case)",
+      "age": 51,
+      "days_past_birthday": 351,
+      "scenario": "Live TCS BaNCS customer (T180706190) with 7 associated policies",
       "address": {
-        "house": "H.No. 410, Sector 32-A",
-        "street": "Chandigarh Road",
-        "locality": "Model Town",
-        "district": "Ludhiana",
-        "state": "Punjab",
-        "pin": "141010"
+        "house": "10 Manor Road",
+        "street": "Manor Road",
+        "locality": "Dartford",
+        "district": "Dartford",
+        "state": "United Kingdom",
+        "pin": "DA7 1QN"
       }
     },
     {
       "number": "319427586149",
-      "name": "Ananya Bose",
-      "gender": "F",
-      "age": 31,
-      "days_past_birthday": 20,
-      "scenario": "Female applicant",
+      "name": "Robin Brown",
+      "first_name": "Robin",
+      "last_name": "Brown",
+      "dob": "1975-01-01",
+      "gender": "M",
+      "age": 51,
+      "days_past_birthday": 351,
+      "scenario": "Live TCS BaNCS customer (T180706190) with 7 associated policies",
       "address": {
-        "house": "Flat 5C, Green Court",
-        "street": "Salt Lake Sector V",
-        "locality": "Bidhannagar",
-        "district": "North 24 Parganas",
-        "state": "West Bengal",
-        "pin": "700091"
+        "house": "10 Manor Road",
+        "street": "Manor Road",
+        "locality": "Dartford",
+        "district": "Dartford",
+        "state": "United Kingdom",
+        "pin": "DA7 1QN"
       }
     }
   ],
   "generated_pool": {
+    "default_dob": "1975-01-01",
+    "default_gender": "M",
     "age_range": {
-      "min": 21,
-      "max": 60
+      "min": 51,
+      "max": 51
     },
     "first_names_m": [
-      "Rahul",
-      "Vikram",
-      "Amit",
-      "Suresh",
-      "Anil",
-      "Manoj",
-      "Deepak",
-      "Nitin",
-      "Ravi",
-      "Sanjay",
-      "Pradeep",
-      "Kiran"
+      "Robin"
     ],
     "first_names_f": [
-      "Priya",
-      "Neha",
-      "Sunita",
-      "Kavita",
-      "Pooja",
-      "Anjali",
-      "Rekha",
-      "Swati",
-      "Divya",
-      "Lakshmi",
-      "Shweta",
-      "Radha"
+      "Robin"
     ],
     "last_names": [
-      "Sharma",
-      "Patel",
-      "Reddy",
-      "Iyer",
-      "Khan",
-      "Das",
-      "Joshi",
-      "Mishra",
-      "Nair",
-      "Gupta",
-      "Singh",
-      "Kulkarni"
+      "Brown"
     ],
     "places": [
       {
-        "house": "Flat 4B, Sai Heights",
-        "street": "Link Road",
-        "locality": "Andheri East",
-        "district": "Mumbai",
-        "state": "Maharashtra",
-        "pin_prefix": "4000"
-      },
-      {
-        "house": "No. 22, Green Park Layout",
-        "street": "MG Road",
-        "locality": "Indiranagar",
-        "district": "Bengaluru Urban",
-        "state": "Karnataka",
-        "pin_prefix": "5600"
-      },
-      {
-        "house": "H-18, Sector 21",
-        "street": "Ring Road",
-        "locality": "Dwarka",
-        "district": "New Delhi",
-        "state": "Delhi",
-        "pin_prefix": "1100"
-      },
-      {
-        "house": "7/2, Anna Salai Residency",
-        "street": "Anna Salai",
-        "locality": "T Nagar",
-        "district": "Chennai",
-        "state": "Tamil Nadu",
-        "pin_prefix": "6000"
-      },
-      {
-        "house": "Plot 31, Jubilee Enclave",
-        "street": "Road No. 36",
-        "locality": "Jubilee Hills",
-        "district": "Hyderabad",
-        "state": "Telangana",
-        "pin_prefix": "5000"
-      },
-      {
-        "house": "Block C-9, Lake Town",
-        "street": "VIP Road",
-        "locality": "Lake Town",
-        "district": "Kolkata",
-        "state": "West Bengal",
-        "pin_prefix": "7000"
-      },
-      {
-        "house": "B-14, Shivaji Nagar",
-        "street": "FC Road",
-        "locality": "Shivaji Nagar",
-        "district": "Pune",
-        "state": "Maharashtra",
-        "pin_prefix": "4110"
-      },
-      {
-        "house": "22, Satellite Park",
-        "street": "Satellite Road",
-        "locality": "Satellite",
-        "district": "Ahmedabad",
-        "state": "Gujarat",
-        "pin_prefix": "3800"
+        "house": "10 Manor Road",
+        "street": "Manor Road",
+        "locality": "Dartford",
+        "district": "Dartford",
+        "state": "United Kingdom",
+        "pin": "DA7 1QN",
+        "pin_prefix": "DA7 "
       }
     ]
   }

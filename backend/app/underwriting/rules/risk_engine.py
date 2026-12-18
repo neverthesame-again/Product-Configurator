@@ -24,6 +24,7 @@ def evaluate_underwriting_risk(
     questionnaire_answers: dict[str, Any] | None,
     consents_valid: dict[str, bool],
     documents_count: int,
+    associated_policies: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     cfg = load_rules_config()
     rule_version = str(cfg["rule_version"])
@@ -214,6 +215,98 @@ def evaluate_underwriting_risk(
             )
             risk_score += 20
 
+    # 5. TCS BaNCS Existing Associated Policies (Policy Multiplicity / Over-Insurance Risk)
+    pol_cfg = cfg.get("bancs_policy_multiplicity") or {
+        "single_active_points": 4,
+        "two_active_points": 12,
+        "three_active_points": 22,
+        "four_plus_active_points": 32,
+        "warn_active_threshold": 2,
+        "fail_active_threshold": 4,
+    }
+    bancs_policies = list(associated_policies or [])
+    bancs_total = len(bancs_policies)
+    bancs_active = sum(1 for p in bancs_policies if p.get("is_active"))
+    bancs_lapsed_term = sum(
+        1
+        for p in bancs_policies
+        if str(p.get("status_code") or "").upper() in {"RLSP", "LAP", "LAPSED", "TERM", "TERMINATED", "CAN"}
+        or any(k in str(p.get("status") or "").lower() for k in ("lapse", "terminat"))
+    )
+    pol_points = 0
+    pol_dim_score = 100
+    pol_dim_status = "STRONG"
+    if associated_policies is not None:
+        if bancs_active >= int(pol_cfg.get("fail_active_threshold", 4)):
+            pol_points = int(pol_cfg.get("four_plus_active_points", 32))
+            pol_rule_status = "FAIL"
+            pol_dim_score = 25
+            pol_dim_status = "ALERT"
+        elif bancs_active == 3:
+            pol_points = int(pol_cfg.get("three_active_points", 22))
+            pol_rule_status = "WARN"
+            pol_dim_score = 50
+            pol_dim_status = "REVIEW"
+        elif bancs_active >= int(pol_cfg.get("warn_active_threshold", 2)):
+            pol_points = int(pol_cfg.get("two_active_points", 12))
+            pol_rule_status = "WARN"
+            pol_dim_score = 70
+            pol_dim_status = "REVIEW"
+        elif bancs_active == 1:
+            pol_points = int(pol_cfg.get("single_active_points", 4))
+            pol_rule_status = "PASS"
+            pol_dim_score = 90
+            pol_dim_status = "STRONG"
+        else:
+            pol_points = 0
+            pol_rule_status = "PASS"
+            pol_dim_score = 100
+            pol_dim_status = "STRONG"
+
+        if bancs_lapsed_term >= 3:
+            pol_points += 8
+            pol_dim_score = max(15, pol_dim_score - 15)
+            if pol_rule_status == "PASS":
+                pol_rule_status = "WARN"
+                pol_dim_status = "REVIEW"
+        elif bancs_lapsed_term >= 1:
+            pol_points += 4
+            pol_dim_score = max(20, pol_dim_score - 8)
+
+        risk_score += pol_points
+        lapse_suffix = f", {bancs_lapsed_term} lapsed/terminated" if bancs_lapsed_term > 0 else ""
+        rule_evaluations.append(
+            {
+                "rule_id": "POL-BANCS-01",
+                "dimension": "Policy Multiplicity (BaNCS)",
+                "name": "Existing BaNCS Associated Policies Check",
+                "status": pol_rule_status,
+                "observed": f"{bancs_active} active / {bancs_total} total BaNCS policy(ies){lapse_suffix}",
+                "threshold": "<= 1 active standard · >= 2 increases risk",
+                "impact_points": pol_points,
+            }
+        )
+
+        # Cross-source check: multiple active BaNCS policies vs explicit zero declared existing cover
+        if (
+            answers
+            and bancs_active >= 2
+            and "existing_life_cover_inr" in answers
+            and float(answers.get("existing_life_cover_inr") or 0) == 0
+        ):
+            inconsistencies.append(
+                {
+                    "type": "BANCS_EXISTING_POLICY_UNDECLARED",
+                    "severity": "MEDIUM",
+                    "description": (
+                        f"TCS BaNCS records show {bancs_active} active associated policy(ies), "
+                        "while the questionnaire declared ₹0 existing life cover."
+                    ),
+                    "sources": ["TCS BaNCS Policy Registry", "Questionnaire (Existing Cover)"],
+                }
+            )
+            risk_score += 6
+
     risk_score = min(100.0, round(risk_score, 1))
     if risk_score <= scoring["low_max"]:
         tier = "LOW"
@@ -251,6 +344,18 @@ def evaluate_underwriting_risk(
             "detail": f"{len(missing_evidence)} missing evidence item(s)",
         },
     ]
+    if associated_policies is not None:
+        indicators.append(
+            {
+                "dimension": "Existing BaNCS Policies",
+                "score": pol_dim_score,
+                "status": pol_dim_status,
+                "detail": (
+                    f"{bancs_active} active / {bancs_total} total BaNCS policy(ies) "
+                    f"(+{pol_points} multiplicity risk pts)"
+                ),
+            }
+        )
 
     # Deterministic recommendation category mapping
     failed_hard_rules = [r for r in rule_evaluations if r["status"] == "FAIL"]

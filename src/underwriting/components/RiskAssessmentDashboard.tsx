@@ -3,11 +3,20 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis
 import { AlertTriangle, CheckCircle2, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { CHART_COLORS } from '@/lib/designTokens'
-import type { RiskAssessmentData } from '../types/underwriting'
+import { AssociatedPoliciesCards } from '@/components/AssociatedPoliciesCards'
+import type {
+  AssociatedPolicy,
+  BancsCustomerInfo,
+  PolicyMultiplicitySummary,
+  RiskAssessmentData,
+} from '../types/underwriting'
 import { statusColorClasses } from '../utils/format'
 
 interface Props {
   risk: RiskAssessmentData | null
+  associatedPolicies?: AssociatedPolicy[]
+  bancsCustomer?: BancsCustomerInfo | null
+  policyMultiplicity?: PolicyMultiplicitySummary | null
 }
 
 const TIER_STYLES: Record<string, string> = {
@@ -17,11 +26,26 @@ const TIER_STYLES: Record<string, string> = {
   CRITICAL: 'bg-red-50 text-red-800 border-red-200',
 }
 
-export function RiskAssessmentDashboard({ risk }: Props) {
+export function RiskAssessmentDashboard({
+  risk,
+  associatedPolicies = [],
+  bancsCustomer = null,
+  policyMultiplicity = null,
+}: Props) {
   if (!risk) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-xs text-slate-500">
-        Complete Income Tax Records and the Detailed Questionnaire to trigger the autonomous <strong>RiskAssessmentAgent</strong>.
+      <div className="space-y-4">
+        <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-xs text-slate-500">
+          Complete Income Tax Records and the Detailed Questionnaire to trigger the autonomous <strong>RiskAssessmentAgent</strong>.
+        </div>
+        {associatedPolicies.length > 0 && (
+          <AssociatedPoliciesCards
+            policies={associatedPolicies}
+            bancsCustomer={bancsCustomer}
+            multiplicity={policyMultiplicity}
+            variant="risk"
+          />
+        )}
       </div>
     )
   }
@@ -177,6 +201,13 @@ export function RiskAssessmentDashboard({ risk }: Props) {
           ))}
         </div>
       </section>
+
+      <AssociatedPoliciesCards
+        policies={associatedPolicies}
+        bancsCustomer={bancsCustomer}
+        multiplicity={policyMultiplicity}
+        variant="risk"
+      />
     </div>
   )
 }

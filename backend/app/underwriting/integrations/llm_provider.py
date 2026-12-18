@@ -59,10 +59,22 @@ class MockLLMProvider(LLMProvider):
         fin = context.get("financial_summary") or {}
         inconsistencies = context.get("inconsistencies") or []
         missing = context.get("missing_evidence") or []
+        active_pols = int(context.get("active_associated_policies_count") or 0)
+        total_pols = int(context.get("associated_policies_count") or 0)
 
         observations = [
             f"Deterministic risk tier evaluated as {tier} (score {context.get('risk_score', 0)}/100) under rule set {context.get('rule_version', 'uw-fin-v1.0.0')}.",
         ]
+        if total_pols > 0:
+            if active_pols >= 2:
+                observations.append(
+                    f"TCS BaNCS registry shows {active_pols} active associated policies ({total_pols} total), "
+                    "increasing cumulative policy multiplicity and over-insurance risk."
+                )
+            else:
+                observations.append(
+                    f"TCS BaNCS registry shows {active_pols} active associated policy ({total_pols} total) within standard exposure limits."
+                )
         if fin.get("verified_annual_income"):
             observations.append(
                 f"Verified latest ITR income is ₹{int(fin['verified_annual_income']):,} with {fin.get('income_cagr_pct', 0):+.2f}% CAGR, "
@@ -78,9 +90,18 @@ class MockLLMProvider(LLMProvider):
             "Final policy issuance, counter-offer, or decline requires authorized human underwriter sign-off.",
         ]
 
+        bancs_clause = (
+            f" Existing TCS BaNCS portfolio ({active_pols} active / {total_pols} total associated policies) elevated the cumulative multiplicity risk score."
+            if active_pols >= 2
+            else (
+                f" Existing TCS BaNCS portfolio ({total_pols} associated policy) was factored into the evaluation."
+                if total_pols > 0
+                else ""
+            )
+        )
         summary = (
             f"Evidence-backed assessment indicates risk tier {tier} with advisory recommendation "
-            f"'{category.replace('_', ' ').title()}'. "
+            f"'{category.replace('_', ' ').title()}'.{bancs_clause} "
             f"All financial calculations were executed deterministically under rule version {context.get('rule_version', 'uw-fin-v1.0.0')}. "
             f"Human underwriter review remains mandatory."
         )

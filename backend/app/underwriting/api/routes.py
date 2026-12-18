@@ -9,6 +9,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from ...services.bancs_service import fetch_customer_associated_policies
 from ..agents.orchestrator import orchestrator_agent
 from ..core.config import environment_mode
 from ..events.broker import event_broker
@@ -51,6 +52,20 @@ async def create_application(
     principal: Principal = Depends(get_current_principal),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
+    if req.associated_policies is None:
+        lookup_name = "Robin Brown" if req.demo_mode else req.customer_name
+        lookup_dob = "1975-01-01" if req.demo_mode and not req.dob else req.dob
+        bancs_res = await fetch_customer_associated_policies(
+            full_name=lookup_name,
+            dob_iso=lookup_dob,
+        )
+        req = req.model_copy(
+            update={
+                "dob": lookup_dob,
+                "bancs_customer": req.bancs_customer or bancs_res.get("bancs_customer"),
+                "associated_policies": bancs_res.get("associated_policies") or [],
+            }
+        )
     return UnderwritingService(db).create_or_get_application(req, principal)
 
 

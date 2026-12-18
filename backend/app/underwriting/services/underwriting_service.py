@@ -8,6 +8,7 @@ from typing import Any
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
+from ...services.bancs_service import summarize_policy_multiplicity
 from ..agents.orchestrator import orchestrator_agent
 from ..agents.questionnaire import build_ai_followups, validate_questionnaire_answers
 from ..core.config import environment_mode
@@ -154,6 +155,23 @@ class UnderwritingService:
                 customer = self.repo.get_customer(existing.customer_id)
                 if customer:
                     enforce_application_access(principal, customer.external_subject)
+                wf_state = dict(existing.workflow_state or {})
+                changed = False
+                if req.demo_mode and customer and customer.full_name != "Robin Brown":
+                    customer.full_name = "Robin Brown"
+                    changed = True
+                if req.associated_policies is not None and not wf_state.get("associated_policies"):
+                    wf_state["associated_policies"] = req.associated_policies
+                    changed = True
+                if req.bancs_customer is not None and not wf_state.get("bancs_customer"):
+                    wf_state["bancs_customer"] = req.bancs_customer
+                    changed = True
+                if req.dob and not wf_state.get("customer_dob"):
+                    wf_state["customer_dob"] = req.dob
+                    changed = True
+                if changed:
+                    existing.workflow_state = wf_state
+                    self.db.commit()
                 return self.build_application_snapshot(existing.id, principal)
 
         age = 40 if req.demo_mode else req.age
@@ -164,7 +182,7 @@ class UnderwritingService:
 
         customer = self.repo.create_customer(
             external_subject=principal.subject,
-            full_name="Aarav Mehta" if req.demo_mode else req.customer_name,
+            full_name="Robin Brown" if req.demo_mode else req.customer_name,
             age=age,
             gender=req.gender,
             masked_pan=req.masked_pan,
@@ -184,6 +202,12 @@ class UnderwritingService:
             is_demo=True,
             created_by=principal.subject,
         )
+        app.workflow_state = {
+            **(app.workflow_state or {}),
+            "customer_dob": req.dob,
+            "bancs_customer": req.bancs_customer,
+            "associated_policies": req.associated_policies or [],
+        }
 
         # Seed initial demo state so both the Master Demo and Proceed-from-Illustrations start smoothly with active demo consents & ABHA verified
         self._seed_initial_demo_state(app, customer, actor=principal.subject)
@@ -237,9 +261,14 @@ class UnderwritingService:
             step.summary_json = {}
             step.error_message = None
 
+        preserved_bancs = {
+            k: v
+            for k, v in (app.workflow_state or {}).items()
+            if k in {"customer_dob", "bancs_customer", "associated_policies"}
+        }
         app.is_paused = False
         app.fault_mode = "none"
-        app.workflow_state = {}
+        app.workflow_state = preserved_bancs
         self.db.flush()
 
         self._seed_initial_demo_state(app, customer, actor=principal.subject)
@@ -499,6 +528,10 @@ class UnderwritingService:
 
         completed = sum(1 for s in steps if s.status == "COMPLETED")
         overall_pct = int(round(sum(s.progress_percentage for s in steps) / max(len(steps), 1)))
+        wf_state = app.workflow_state or {}
+        associated_policies = list(wf_state.get("associated_policies") or [])
+        bancs_customer = wf_state.get("bancs_customer")
+        policy_multiplicity = summarize_policy_multiplicity(associated_policies)
 
         return {
             "environment": environment_mode(),
@@ -533,6 +566,9 @@ class UnderwritingService:
                 "abha_address": customer.abha_address,
                 "status": customer.status,
             },
+            "bancs_customer": bancs_customer,
+            "associated_policies": associated_policies,
+            "policy_multiplicity": policy_multiplicity,
             "steps": [self._serialize_step(s) for s in steps],
             "consents": [self._serialize_consent(c) for c in consents],
             "documents": [self._serialize_document(d) for d in docs],

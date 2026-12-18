@@ -3,6 +3,7 @@ import diseasesData from '@/data/illustrations/diseases.json'
 import productsData from '@/data/illustrations/products.json'
 import uwRulesData from '@/data/illustrations/uw_rules.json'
 import { premiumScriptApi } from '@/api/premiumScriptApi'
+import { buildFallbackBancsPolicies } from '@/api/bancsPoliciesFallback'
 import { generateWithVertexLlm } from '@/api/llmClient'
 import { getRegisteredIllustrationProducts, type IllustrationCatalogProduct } from '@/agents/registeredProductCatalog'
 import type {
@@ -117,13 +118,16 @@ function hashNum(s: string): number {
 }
 
 function buildProfile(number: string): Profile {
-  const fixed = aadhaarData.profiles.find((p) => p.number === number)
+  const fixed = aadhaarData.profiles.find((p) => p.number === number) as
+    | ((typeof aadhaarData.profiles)[number] & { dob?: string })
+    | undefined
   const now = new Date()
   let name: string
   let gender: 'M' | 'F'
   let age: number
   let daysPast: number
   let address: Profile['address']
+  let explicitDob: string | undefined
 
   if (fixed) {
     name = fixed.name
@@ -131,27 +135,40 @@ function buildProfile(number: string): Profile {
     age = fixed.age
     daysPast = fixed.days_past_birthday
     address = { ...fixed.address }
+    explicitDob = fixed.dob
   } else {
     const h = hashNum(number)
-    const pool = aadhaarData.generated_pool
-    gender = h % 2 === 0 ? 'M' : 'F'
+    const pool = aadhaarData.generated_pool as typeof aadhaarData.generated_pool & {
+      default_dob?: string
+      default_gender?: 'M' | 'F'
+    }
+    gender = pool.default_gender ?? (h % 2 === 0 ? 'M' : 'F')
     const firsts = gender === 'M' ? pool.first_names_m : pool.first_names_f
     name = `${firsts[h % firsts.length]} ${pool.last_names[Math.floor(h / 7) % pool.last_names.length]}`
     age = pool.age_range.min + (h % (pool.age_range.max - pool.age_range.min + 1))
     daysPast = h % 300
-    const place = pool.places[Math.floor(h / 13) % pool.places.length]
+    const place = pool.places[Math.floor(h / 13) % pool.places.length] as (typeof pool.places)[number] & { pin?: string }
     address = {
       house: place.house,
       street: place.street,
       locality: place.locality,
       district: place.district,
       state: place.state,
-      pin: `${place.pin_prefix}${String(10 + (h % 89)).padStart(2, '0')}`,
+      pin: place.pin ?? `${place.pin_prefix}${String(10 + (h % 89)).padStart(2, '0')}`,
     }
+    explicitDob = pool.default_dob
   }
 
-  const dobDate = new Date(now.getFullYear() - age, now.getMonth(), now.getDate() - daysPast)
-  const dob = dobDate.toISOString().slice(0, 10)
+  let dob: string
+  if (explicitDob) {
+    dob = explicitDob
+    const [y, m, d] = explicitDob.split('-').map(Number)
+    age = now.getFullYear() - y - (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d) ? 1 : 0)
+  } else {
+    const dobDate = new Date(now.getFullYear() - age, now.getMonth(), now.getDate() - daysPast)
+    dob = dobDate.toISOString().slice(0, 10)
+  }
+  const bancs = buildFallbackBancsPolicies(name)
   return {
     name,
     gender,
@@ -162,6 +179,9 @@ function buildProfile(number: string): Profile {
     aadhaar_ref: `REF-${hashNum(number).toString(16).toUpperCase().slice(0, 10)}`,
     ekyc_verified: true,
     ekyc_source: 'eKYC Verified',
+    bancs_customer: bancs.bancs_customer,
+    associated_policies: bancs.associated_policies,
+    policy_multiplicity: bancs.policy_multiplicity,
   }
 }
 
@@ -726,6 +746,10 @@ export const localUnderwritingEngine = {
         aadhaar_masked: profile.aadhaar_masked,
         state: profile.address.state,
         district: profile.address.district,
+        dob: profile.dob,
+        bancs_customer: profile.bancs_customer ?? null,
+        associated_policies: profile.associated_policies ?? [],
+        policy_multiplicity: profile.policy_multiplicity ?? null,
       },
       inputs: {
         annual_income: income,

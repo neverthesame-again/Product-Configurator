@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from ...services.bancs_service import fetch_customer_associated_policies
 from ..integrations.llm_provider import get_llm_provider
 from ..ml import build_input_from_underwriting_context, get_underwriting_predictor
 from ..models.database import db_session
@@ -64,6 +65,43 @@ class RiskAssessmentAgent(BaseUnderwritingAgent):
             app_gender = cust.gender if cust else "MALE"
             app_sa = app_rec.requested_sum_assured if app_rec else 20_000_000.0
             app_pan_verified = bool(cust and cust.masked_pan and cust.status != "UNVERIFIED")
+            wf_state = dict(app_rec.workflow_state or {}) if app_rec else {}
+            associated_policies = wf_state.get("associated_policies")
+            bancs_customer = wf_state.get("bancs_customer")
+            cust_name = cust.full_name if cust else "Applicant"
+            cust_dob = wf_state.get("customer_dob")
+
+        if associated_policies is None:
+            bancs_res = await fetch_customer_associated_policies(full_name=cust_name, dob_iso=cust_dob)
+            associated_policies = bancs_res.get("associated_policies") or []
+            bancs_customer = bancs_res.get("bancs_customer")
+            with db_session() as db:
+                repo = UnderwritingRepository(db)
+                app_rec = repo.get_application(application_id)
+                if app_rec:
+                    app_rec.workflow_state = {
+                        **(app_rec.workflow_state or {}),
+                        "bancs_customer": bancs_customer,
+                        "associated_policies": associated_policies,
+                    }
+
+        active_bancs_count = sum(1 for p in associated_policies if p.get("is_active"))
+        self.emit(
+            application_id=application_id,
+            execution_id=execution_id,
+            task="Evaluating TCS BaNCS associated policy multiplicity",
+            status="IN_PROGRESS",
+            progress_percentage=45,
+            message=(
+                f"Found {len(associated_policies)} associated BaNCS policy(ies) ({active_bancs_count} active) "
+                f"for {(bancs_customer or {}).get('party_bancs_cust_no') or cust_name}; incorporating policy multiplicity into risk score"
+            ),
+            data={
+                "associated_policies_count": len(associated_policies),
+                "active_associated_policies_count": active_bancs_count,
+                "bancs_party_cust_no": (bancs_customer or {}).get("party_cust_no"),
+            },
+        )
 
         risk = evaluate_underwriting_risk(
             financial_analysis=fin_analysis,
@@ -71,6 +109,7 @@ class RiskAssessmentAgent(BaseUnderwritingAgent):
             questionnaire_answers=answers,
             consents_valid=consents_valid,
             documents_count=len(docs),
+            associated_policies=associated_policies,
         )
 
         # Run Gradient-Boosted Decision Tree (GBDT) underwriting classification model
@@ -172,12 +211,16 @@ class RiskAssessmentAgent(BaseUnderwritingAgent):
                 "financial_summary": fin_analysis.get("summary") or {},
                 "inconsistencies": risk["inconsistencies"],
                 "missing_evidence": risk["missing_evidence"],
+                "associated_policies_count": len(associated_policies),
+                "active_associated_policies_count": active_bancs_count,
+                "bancs_party_cust_no": (bancs_customer or {}).get("party_cust_no"),
             }
         )
 
         evidence_refs = [
             f"rules:{risk['rule_version']}",
             f"ml_model:{ml_result.model_version}/{ml_result.decision}({ml_result.confidence:.2f})",
+            f"bancs_policies:{len(associated_policies)}_associated({active_bancs_count}_active)",
             f"financial_records:{len(fin_records)}_years",
             f"documents:{len(docs)}_itr_pdfs",
             f"llm_narrative:{llm_out.provider}/{llm_out.model}",

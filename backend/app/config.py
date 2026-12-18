@@ -32,3 +32,26 @@ def aadhaar_hash_salt() -> str:
 def cors_origins() -> list[str]:
     raw = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
     return [o.strip() for o in raw.split(",") if o.strip()]
+
+
+def bancs_domain_services_url() -> str:
+    return os.getenv(
+        "BANCS_DOMAIN_SERVICES_URL",
+        "https://192.168.65.1:27000/DomainServices/17.4",
+    ).rstrip("/")
+
+
+def bancs_verify_ssl() -> bool:
+    return os.getenv("BANCS_VERIFY_SSL", "false").strip().lower() == "true"
+
+
+def bancs_timeout_seconds() -> float:
+    return float(os.getenv("BANCS_TIMEOUT_SECONDS", "6.0"))
+
+
+def bancs_live_enabled() -> bool:
+    return os.getenv("BANCS_DISABLE_LIVE", "false").strip().lower() != "true"
+
+
+def bancs_demo_fallback_enabled() -> bool:
+    return os.getenv("BANCS_DEMO_FALLBACK", "true").strip().lower() != "false"

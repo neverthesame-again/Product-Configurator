@@ -1,3 +1,7 @@
+import type { AssociatedPolicy, BancsCustomerInfo, PolicyMultiplicitySummary } from '@/types/illustration'
+
+export type { AssociatedPolicy, BancsCustomerInfo, PolicyMultiplicitySummary }
+
 export type StepStatus =
   | 'NOT_STARTED'
   | 'IN_PROGRESS'
@@ -307,6 +311,9 @@ export interface UnderwritingApplicationSnapshot {
   total_steps: number
   overall_progress_percentage: number
   customer: CustomerProfile
+  bancs_customer?: BancsCustomerInfo | null
+  associated_policies?: AssociatedPolicy[]
+  policy_multiplicity?: PolicyMultiplicitySummary | null
   steps: JourneyStep[]
   consents: ConsentRecord[]
   documents: DocumentItem[]

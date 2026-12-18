@@ -91,7 +91,10 @@ export default function UnderwritingWorkspacePage() {
               customer_name: quote.applicant.name,
               age: quote.applicant.age,
               gender: (quote.applicant.gender === 'F' ? 'F' : quote.applicant.gender === 'O' ? 'O' : 'M'),
+              dob: quote.applicant.dob ?? null,
               masked_aadhaar: quote.applicant.aadhaar_masked,
+              bancs_customer: quote.applicant.bancs_customer ?? null,
+              associated_policies: quote.applicant.associated_policies,
               product_name: quote.product.name,
               requested_sum_assured: quote.inputs.sum_assured,
               annual_premium: annualPremiumFromQuote(quote),
@@ -328,7 +331,14 @@ export default function UnderwritingWorkspacePage() {
             />
           )}
 
-          {activeStep === 'risk_assessment' && <RiskAssessmentDashboard risk={app.risk_assessment} />}
+          {activeStep === 'risk_assessment' && (
+            <RiskAssessmentDashboard
+              risk={app.risk_assessment}
+              associatedPolicies={app.associated_policies ?? []}
+              bancsCustomer={app.bancs_customer}
+              policyMultiplicity={app.policy_multiplicity}
+            />
+          )}
 
           {activeStep === 'underwriting_outcome' && (
             <UnderwritingOutcomePanel

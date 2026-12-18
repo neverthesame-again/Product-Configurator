@@ -48,6 +48,9 @@ class ApplicationCreateRequest(BaseModel):
     annual_premium: float = Field(default=42_000.0, ge=1_000)
     declared_annual_income: float | None = 1_800_000.0
     hlv_multiplier: float | None = None
+    dob: str | None = None
+    bancs_customer: dict[str, Any] | None = None
+    associated_policies: list[dict[str, Any]] | None = None
 
 
 class StartWorkflowRequest(BaseModel):

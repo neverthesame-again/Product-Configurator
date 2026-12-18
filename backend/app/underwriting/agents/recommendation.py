@@ -69,6 +69,9 @@ class UnderwritingRecommendationAgent(BaseUnderwritingAgent):
             fin_records = repo.list_financial_records(application_id)
             med = repo.get_medical_record(application_id)
             reviews = repo.list_human_reviews(application_id)
+            app_rec = repo.get_application(application_id)
+            bancs_policies = list(((app_rec.workflow_state or {}).get("associated_policies") or [])) if app_rec else []
+            active_bancs = sum(1 for p in bancs_policies if p.get("is_active"))
 
             inconsistencies = ra.inconsistencies_json or []
             missing = ra.missing_evidence_json or []
@@ -104,6 +107,13 @@ class UnderwritingRecommendationAgent(BaseUnderwritingAgent):
                 )
             if med:
                 supporting_evidence.append({"source": "MedicalRecordsAgent", "detail": med.summary_text})
+            if bancs_policies:
+                supporting_evidence.append(
+                    {
+                        "source": "TCS BaNCS Policy Registry",
+                        "detail": f"{active_bancs} active / {len(bancs_policies)} total associated policy(ies) evaluated for multiplicity risk",
+                    }
+                )
 
             unresolved = [f"Missing: {m}" for m in missing] + [f"Discrepancy: {i.get('description', '')}" for i in inconsistencies]
             uncertainty_notes = [

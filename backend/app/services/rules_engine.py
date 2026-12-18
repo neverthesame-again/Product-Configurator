@@ -169,11 +169,14 @@ def mock_ekyc_record(number: str) -> dict[str, Any]:
         return options[i]
 
     age_lo, age_hi = pool["age_range"]["min"], pool["age_range"]["max"]
-    gender = pick(["M", "F"])
+    gender = pool.get("default_gender") or pick(["M", "F"])
     place = pick(pool["places"])
     first = pick(pool["first_names_m"] if gender == "M" else pool["first_names_f"])
-    return {
-        "name": f"{first} {pick(pool['last_names'])}",
+    last = pick(pool["last_names"])
+    rec: dict[str, Any] = {
+        "name": f"{first} {last}",
+        "first_name": first,
+        "last_name": last,
         "gender": gender,
         "age": age_lo + pick(list(range(age_hi - age_lo + 1))),
         "days_past_birthday": pick(list(range(300))),
@@ -181,9 +184,12 @@ def mock_ekyc_record(number: str) -> dict[str, Any]:
         "address": {
             "house": place["house"], "street": place["street"], "locality": place["locality"],
             "district": place["district"], "state": place["state"],
-            "pin": f"{place['pin_prefix']}{pick(list(range(100))):02d}",
+            "pin": place.get("pin") or f"{place['pin_prefix']}{pick(list(range(100))):02d}",
         },
     }
+    if pool.get("default_dob"):
+        rec["dob"] = pool["default_dob"]
+    return rec
 
 
 def mask_aadhaar(number: str) -> str:

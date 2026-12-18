@@ -9,6 +9,7 @@ from datetime import date
 from typing import Any
 
 from ..config import aadhaar_hash_salt, latency_enabled
+from ..services.bancs_service import fetch_customer_associated_policies, format_dob_for_bancs, split_full_name
 from ..services.rules_engine import (
     RulesError, compute_age, dob_for_age, mask_aadhaar, mock_ekyc_record, rules, validate_aadhaar,
 )
@@ -22,10 +23,10 @@ def aadhaar_ref(number: str) -> str:
 
 class KYCAgent(BaseAgent):
     name = "KYC Agent"
-    goal = "Fetch and normalise the Aadhaar eKYC data and compute age"
-    label = "Verify identity (Aadhaar eKYC)"
+    goal = "Fetch and normalise the Aadhaar eKYC data, compute age, and retrieve associated BaNCS policies"
+    label = "Verify identity (Aadhaar eKYC) & fetch BaNCS policies"
     step_id = "kyc"
-    tools = ["aadhaar_lookup", "compute_age"]
+    tools = ["aadhaar_lookup", "compute_age", "bancs_associated_policies"]
 
     @staticmethod
     async def _lookup(number: str) -> dict[str, Any]:
@@ -48,9 +49,33 @@ class KYCAgent(BaseAgent):
             lambda r: f"eKYC record located for {masked}",
         )
 
-        dob = dob_for_age(record["age"], record["days_past_birthday"])
+        dob = date.fromisoformat(record["dob"]) if record.get("dob") else dob_for_age(record["age"], record["days_past_birthday"])
         age = await self.tool(ctx, "compute_age", {"dob": dob.isoformat(), "as_of": date.today().isoformat()},
                               lambda: compute_age(dob), lambda a: f"Age last birthday = {a}")
+
+        split_first, split_last = split_full_name(record["name"])
+        first_name = record.get("first_name") or split_first
+        last_name = record.get("last_name") or split_last
+        dob_bancs = format_dob_for_bancs(dob.isoformat())
+        bancs_result = await self.tool(
+            ctx,
+            "bancs_associated_policies",
+            {"firstName": first_name, "lastName": last_name, "dob": dob_bancs},
+            lambda: fetch_customer_associated_policies(
+                full_name=record["name"],
+                dob_iso=dob.isoformat(),
+                first_name=first_name,
+                last_name=last_name,
+            ),
+            lambda res: (
+                f"Retrieved {len(res.get('associated_policies') or [])} associated policy(ies) from TCS BaNCS "
+                f"({(res.get('bancs_customer') or {}).get('party_cust_no') or 'no customer match'}, {res.get('source', 'BANCS')})"
+            ),
+        )
+
+        associated_policies = bancs_result.get("associated_policies") or []
+        bancs_customer = bancs_result.get("bancs_customer")
+        policy_multiplicity = bancs_result.get("multiplicity")
 
         profile = {
             "name": record["name"],
@@ -62,8 +87,20 @@ class KYCAgent(BaseAgent):
             "aadhaar_ref": aadhaar_ref(number),
             "ekyc_verified": True,
             "ekyc_source": "Verified via Aadhaar eKYC",
+            "bancs_customer": bancs_customer,
+            "associated_policies": associated_policies,
+            "policy_multiplicity": policy_multiplicity,
         }
         ctx.session.profile = profile
-        await self.finish(ctx, f"Identity verified for {masked}; age {age}, {'female' if profile['gender'] == 'F' else 'male'}",
-                          {"age": age, "gender": profile["gender"]})
+        await self.finish(
+            ctx,
+            f"Identity verified for {masked}; age {age}, {'female' if profile['gender'] == 'F' else 'male'}; "
+            f"{len(associated_policies)} BaNCS associated policy(ies) found",
+            {
+                "age": age,
+                "gender": profile["gender"],
+                "associated_policies_count": len(associated_policies),
+                "bancs_party_cust_no": (bancs_customer or {}).get("party_cust_no"),
+            },
+        )
         return AgentResult(self.name, True, "Identity verified", {"profile": profile})

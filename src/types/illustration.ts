@@ -10,6 +10,48 @@ export interface Address {
   pin: string
 }
 
+export interface BancsCustomerInfo {
+  party_id?: number | null
+  party_cust_no?: string | null
+  party_bancs_cust_no?: string | null
+  party_name?: string | null
+  investor_status?: string | null
+  sanctioned_entity?: string | null
+  vulnerability_flag?: string | null
+  source?: string | null
+}
+
+export interface AssociatedPolicy {
+  bancs_policy_no: string
+  legacy_policy_no?: string | null
+  policy_id?: number
+  product_code: string
+  product_name: string
+  legal_entity: string
+  commencement_date?: string | null
+  status_code: string
+  status: string
+  is_active: boolean
+  line_of_business: string
+  product_type: string
+  roles: string[]
+  estimated_death_benefit?: number | null
+  sum_of_premium_paid?: number | null
+  currency?: string | null
+  source?: string | null
+}
+
+export interface PolicyMultiplicitySummary {
+  total_policies: number
+  active_policies: number
+  inactive_policies: number
+  life_assured_active_count: number
+  risk_level: 'NONE' | 'LOW' | 'MODERATE' | 'ELEVATED' | 'HIGH'
+  risk_impact_points: number
+  rule_status: 'PASS' | 'WARN' | 'FAIL'
+  summary: string
+}
+
 export interface Profile {
   name: string
   gender: 'M' | 'F'
@@ -20,6 +62,9 @@ export interface Profile {
   aadhaar_ref: string
   ekyc_verified: boolean
   ekyc_source: string
+  bancs_customer?: BancsCustomerInfo | null
+  associated_policies?: AssociatedPolicy[]
+  policy_multiplicity?: PolicyMultiplicitySummary | null
 }
 
 export interface ScoreItem {
@@ -183,7 +228,18 @@ export interface Quote {
   session_id: string
   disclaimer: string
   product: { code: string; name: string; insurer: string; uin: string; type: string; category: string }
-  applicant: { name: string; age: number; gender: string; aadhaar_masked: string; state: string; district: string }
+  applicant: {
+    name: string
+    age: number
+    gender: string
+    dob?: string | null
+    aadhaar_masked: string
+    state: string
+    district: string
+    bancs_customer?: BancsCustomerInfo | null
+    associated_policies?: AssociatedPolicy[]
+    policy_multiplicity?: PolicyMultiplicitySummary | null
+  }
   inputs: {
     annual_income: number
     income_band: { code: string; label: string } | null

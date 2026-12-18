@@ -114,7 +114,10 @@ export const underwritingApi = {
     customer_name?: string
     age?: number
     gender?: 'M' | 'F' | 'O'
+    dob?: string | null
     masked_aadhaar?: string
+    bancs_customer?: import('../types/underwriting').BancsCustomerInfo | null
+    associated_policies?: import('../types/underwriting').AssociatedPolicy[]
     product_name?: string
     requested_sum_assured?: number
     annual_premium?: number
