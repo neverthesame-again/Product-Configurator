@@ -93,7 +93,7 @@ Enter any valid 12-digit Aadhaar number (the app shows no sample numbers). The s
   Mock date of birth is derived at runtime from each profile's `age`, so the demo ages stay stable over time.
 - **Product limits marked `_note` are assumptions** (see `products.json`) and are surfaced in the "Why this?" drawer: the policy-term
   ranges, the maturity ages and sum-assured limits of Bima Jyoti, Life Shield Premium and Dhan Suraksha, and the Jeevan Raksha term range.
-- **Rates are illustrative** (`rate_table.json`), generated from a simple formula and labelled "Illustrative rates – not actual tariff".
+- **Rates are illustrative**, generated from a simple formula and labelled "Illustrative rates – not actual tariff". They live in each product's premium script, `calculation-service/premium-scripts/<CODE>/premium.groovy`. The calculation service must be running for quotes (and built with `mvn package` before `pytest`).
   Limited-pay factors and the single-premium factor are demo assumptions.
 - **Income-floor SA caps** (₹50L for ₹3L-4.9L income, ₹25L for ₹2L-2.9L) and the **document lists** are demo assumptions in `uw_rules.json`.
 - **PIR above 20%** is a counter-offer (SA scaled to a 15% PIR) when that SA is at least the product minimum, otherwise a decline.

@@ -2,7 +2,7 @@ import aadhaarData from '@/data/illustrations/aadhaar_mock.json'
 import diseasesData from '@/data/illustrations/diseases.json'
 import productsData from '@/data/illustrations/products.json'
 import uwRulesData from '@/data/illustrations/uw_rules.json'
-import { calculationApi } from '@/api/calculationApi'
+import { premiumScriptApi } from '@/api/premiumScriptApi'
 import { generateWithVertexLlm } from '@/api/llmClient'
 import { getRegisteredIllustrationProducts, type IllustrationCatalogProduct } from '@/agents/registeredProductCatalog'
 import type {
@@ -553,7 +553,7 @@ export const localUnderwritingEngine = {
     emit(s, run, 'Medical Risk Agent', 'DECISION', `Medical assessment: ${medical.decision} (EMR ${medical.emr_total} pts)`, { emr_total: medical.emr_total }, 'medical', medical.decision === 'STP_ACCEPT' ? 'done' : 'warning')
 
     await wait(180)
-    emit(s, run, 'Pricing Agent', 'THINKING', `Calling BaNCS Calculation API (/bancs-calc/api/v1/premium/calculate) for ${rawProduct.code}…`, null, 'pricing', 'running')
+    emit(s, run, 'Pricing Agent', 'THINKING', `Running the Groovy premium script for ${rawProduct.code}…`, null, 'pricing', 'running')
     const basePremReq = {
       product_code: rawProduct.code,
       age: profile.age,
@@ -568,21 +568,14 @@ export const localUnderwritingEngine = {
       existing_premiums: body.existing_premiums,
     }
     let premium
-    try {
-      premium = await calculationApi.calculatePremium(basePremReq)
-    } catch (err) {
-      if (rawProduct.ratingBasis && rawProduct.ratingBasis !== rawProduct.code) {
-        premium = await calculationApi.calculatePremium({ ...basePremReq, product_code: rawProduct.ratingBasis })
-      } else {
-        throw err
-      }
-    }
+    // Never substitute another product's rates: a missing script is an error the user has to fix.
+    premium = await premiumScriptApi.calculate(basePremReq)
     emit(
       s,
       run,
       'Pricing Agent',
       'TOOL_RESULT',
-      `BaNCS Calculation API computed annual premium ₹${premium.annual_premium_with_gst.toLocaleString('en-IN')} incl. ${premium.gst_pct}% GST`,
+      `Premium script computed annual premium ₹${premium.annual_premium_with_gst.toLocaleString('en-IN')} incl. ${premium.gst_pct}% GST`,
       { annual_premium_with_gst: premium.annual_premium_with_gst, gst_pct: premium.gst_pct },
       'pricing',
       'done',

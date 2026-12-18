@@ -45,58 +45,59 @@ export function loadRegisteredCustomRecords(): PersistedProductRecord[] {
 }
 
 export function getRegisteredIllustrationProducts(): IllustrationCatalogProduct[] {
-  const records = loadRegisteredCustomRecords()
-  return records.map((rec) => {
-    const p = rec.product
-    const ap: AgentProfile | null | undefined = rec.agentProfile
-    const e = ap?.eligibility
+  return loadRegisteredCustomRecords().map(toIllustrationProduct)
+}
 
-    const category: IllustrationCatalogProduct['category'] =
-      p.type === 'Health' ? 'HEALTH' : p.type === 'Savings' || p.type === 'Retirement' ? 'SAVINGS' : 'TERM'
+export function toIllustrationProduct(rec: PersistedProductRecord): IllustrationCatalogProduct {
+  const p = rec.product
+  const ap: AgentProfile | null | undefined = rec.agentProfile
+  const e = ap?.eligibility
 
-    const rawModes = e?.premiumModes?.filter((m) => RECURRING_MODES.has(m)) ?? []
-    const premium_modes = rawModes.length ? rawModes : ['YEARLY', 'HALF_YEARLY']
-    const ppt_options = e?.pptOptions?.length ? e.pptOptions : ['REGULAR', 'LIMITED_10']
-    const ratingBasis = ap?.ratingBasis ?? inferRatingBasis(p.type, p.insurer, ppt_options)
+  const category: IllustrationCatalogProduct['category'] =
+    p.type === 'Health' ? 'HEALTH' : p.type === 'Savings' || p.type === 'Retirement' ? 'SAVINGS' : 'TERM'
 
-    const highlights = ap?.perks?.length
-      ? [...ap.perks.slice(0, 2), `${ap.keyMetricLabel}: ${ap.keyMetricValue}`]
-      : [
-          `${p.type} · ${p.lob}`,
-          `Registered UIN ${p.uin}`,
-        ]
+  const rawModes = e?.premiumModes?.filter((m) => RECURRING_MODES.has(m)) ?? []
+  const premium_modes = rawModes.length ? rawModes : ['YEARLY', 'HALF_YEARLY']
+  const ppt_options = e?.pptOptions?.length ? e.pptOptions : ['REGULAR', 'LIMITED_10']
+  const ratingBasis = ap?.ratingBasis ?? inferRatingBasis(p.type, p.insurer, ppt_options)
 
-    return {
-      code: p.id,
-      name: p.name,
-      insurer: p.insurer,
-      uin: p.uin,
-      type: ap ? `${p.type} (${ap.linkage}, ${ap.participation})` : `${p.type} (${p.lob})`,
-      category,
-      entry_age: {
-        min: e?.entryAgeMin ?? 18,
-        max: e?.entryAgeMax ?? 65,
-      },
-      maturity_age: e?.maturityAgeMax
-        ? { min: e.maturityAgeMin ?? 28, max: e.maturityAgeMax }
-        : undefined,
-      sum_assured: {
-        min: e?.sumAssuredMin ?? (category === 'TERM' ? 500_000 : 100_000),
-        max: e?.sumAssuredMax ?? null,
-      },
-      policy_term: {
-        min: e?.policyTermMin ?? 10,
-        max: e?.policyTermMax ?? 30,
-      },
-      premium_modes,
-      ppt_options,
-      min_instalment_premium: e?.minInstalmentPremium ?? 2000,
-      addons: ap?.riders?.length ? ap.riders.slice(0, 4).map((r) => r.name) : undefined,
-      highlights,
-      _note: `BaNCS Calculation API · Rating basis ${ratingBasis}`,
-      ratingBasis,
-    }
-  })
+  const highlights = ap?.perks?.length
+    ? [...ap.perks.slice(0, 2), `${ap.keyMetricLabel}: ${ap.keyMetricValue}`]
+    : [
+        `${p.type} · ${p.lob}`,
+        `Registered UIN ${p.uin}`,
+      ]
+
+  return {
+    code: p.id,
+    name: p.name,
+    insurer: p.insurer,
+    uin: p.uin,
+    type: ap ? `${p.type} (${ap.linkage}, ${ap.participation})` : `${p.type} (${p.lob})`,
+    category,
+    entry_age: {
+      min: e?.entryAgeMin ?? 18,
+      max: e?.entryAgeMax ?? 65,
+    },
+    maturity_age: e?.maturityAgeMax
+      ? { min: e.maturityAgeMin ?? 28, max: e.maturityAgeMax }
+      : undefined,
+    sum_assured: {
+      min: e?.sumAssuredMin ?? (category === 'TERM' ? 500_000 : 100_000),
+      max: e?.sumAssuredMax ?? null,
+    },
+    policy_term: {
+      min: e?.policyTermMin ?? 10,
+      max: e?.policyTermMax ?? 30,
+    },
+    premium_modes,
+    ppt_options,
+    min_instalment_premium: e?.minInstalmentPremium ?? 2000,
+    addons: ap?.riders?.length ? ap.riders.slice(0, 4).map((r) => r.name) : undefined,
+    highlights,
+    _note: `BaNCS Calculation API · Rating basis ${ratingBasis}`,
+    ratingBasis,
+  }
 }
 
 const PAYOUT_LABELS: Record<string, PlainOption> = {

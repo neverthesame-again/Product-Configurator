@@ -35,5 +35,6 @@ springdoc:
     path: /swagger-ui.html
 
 covernova:
+  premium-scripts-dir: ${PREMIUM_SCRIPTS_DIR:premium-scripts}
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://localhost:80}

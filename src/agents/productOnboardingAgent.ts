@@ -9,6 +9,7 @@
  * to CoverNova's flagship plans.
  */
 import { calculationApi } from '@/api/calculationApi'
+import { generateHaikuPremiumGroovyScript, generatePremiumGroovyScript } from '@/agents/premiumScriptGenerator'
 import {
   ATTRIBUTES,
   EVENTS,
@@ -480,7 +481,7 @@ function buildFallbackStructure(type: Product['type'], name: string): {
 /* ------------------------------------------------------------------ */
 
 interface ServerAgentResponse {
-  task: 'profile' | 'structure'
+  task: 'profile' | 'structure' | 'premium' | 'premium-haiku'
   result: Record<string, unknown>
   elapsedMs: number
   attachedFiles: number
@@ -489,7 +490,7 @@ interface ServerAgentResponse {
 }
 
 async function callServerAgent(
-  task: 'profile' | 'structure',
+  task: 'profile' | 'structure' | 'premium' | 'premium-haiku',
   payload: {
     files: Array<{ name: string; mimeType: string; dataBase64: string }>
     documents: Array<{ name: string; category: string }>
@@ -706,7 +707,32 @@ export async function runProductOnboardingAgent(opts: RunOnboardingOptions): Pro
       onLog('structure', 'warning', `Structure extraction fell back to local template: ${msg}`)
     })
 
-  await Promise.all([profilePromise, structurePromise])
+  // Premium logic: run Vertex AI (Gemini) AND Claude Haiku in parallel for the Deviation Model.
+  let premiumScript: string | null = null
+  let haikuPremiumScript: string | null = null
+  let premiumNotes: string[] = []
+  const premiumPromise = inlineFiles.length
+    ? callServerAgent('premium', apiPayload, signal)
+        .then((resp) => {
+          premiumNotes = asStrArray(resp.result.notes)
+          if (resp.result.hasPremiumLogic === true) premiumScript = asStr(resp.result.script, '') || null
+        })
+        .catch((err) => {
+          onLog('rating', 'warning', `Premium logic extraction failed: ${err instanceof Error ? err.message : 'unknown error'}`)
+        })
+    : Promise.resolve()
+
+  const haikuPremiumPromise = inlineFiles.length
+    ? callServerAgent('premium-haiku', apiPayload, signal)
+        .then((resp) => {
+          if (resp.result.hasPremiumLogic === true) haikuPremiumScript = asStr(resp.result.script, '') || null
+        })
+        .catch(() => {
+          // Haiku API optional locally — deterministic challenger script generated below
+        })
+    : Promise.resolve()
+
+  await Promise.all([profilePromise, structurePromise, premiumPromise, haikuPremiumPromise])
 
   /* ---------------- 4. VALIDATE & NORMALISE ---------------- */
   onStep('validate', { status: 'running', startedAt: Date.now(), detail: 'Validating UIN, eligibility ranges & policy events…' })
@@ -991,6 +1017,52 @@ export async function runProductOnboardingAgent(opts: RunOnboardingOptions): Pro
   })
   const pagesRead = documents.reduce((acc, d) => acc + (d.pages && d.pages > 0 ? d.pages : 0), 0)
 
+  const ratingBasis = inferRatingBasis(type, insurer, pptOptions)
+
+  const draftCode =
+    name
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 28) || 'CUSTOM-PLAN'
+
+  if (premiumScript) {
+    warnings.unshift('Premium Groovy script was drafted from the document — inspect & verify it under Calculation Rules.')
+    for (const note of premiumNotes) onLog('rating', 'info', note)
+  } else {
+    premiumScript = generatePremiumGroovyScript({
+      code: draftCode,
+      name,
+      uin,
+      insurer,
+      type,
+      ratingBasis,
+      eligibility,
+    })
+    warnings.unshift(
+      'Generated Groovy premium calculation & actuarial verification scripts — review under Calculation Rules.',
+    )
+    onLog('rating', 'info', `Generated Groovy premium calculation script (${type} · basis ${ratingBasis}).`)
+  }
+
+  if (!haikuPremiumScript) {
+    haikuPremiumScript = generateHaikuPremiumGroovyScript(
+      {
+        code: draftCode,
+        name,
+        uin,
+        insurer,
+        type,
+        ratingBasis,
+        eligibility,
+      },
+      premiumScript,
+    )
+    onLog('rating', 'info', 'Prepared independent actuarial validator script for Deviation Analysis.')
+  } else {
+    onLog('rating', 'success', 'Independent actuarial verification script generated from uploaded document(s).')
+  }
+
   const uniqueWarnings = Array.from(new Set(warnings)).slice(0, 5)
 
   onStep('validate', {
@@ -1008,7 +1080,6 @@ export async function runProductOnboardingAgent(opts: RunOnboardingOptions): Pro
   )
 
   /* ---------------- 5. RATING BASIS & SAMPLE QUOTE ---------------- */
-  const ratingBasis = inferRatingBasis(type, insurer, pptOptions)
   onStep('rating', {
     status: 'running',
     startedAt: Date.now(),
@@ -1152,6 +1223,8 @@ export async function runProductOnboardingAgent(opts: RunOnboardingOptions): Pro
     documents,
     ratingBasis,
     samplePremium,
+    premiumScript,
+    haikuPremiumScript,
     confidence,
     source,
     warnings: uniqueWarnings,

@@ -208,3 +208,36 @@ def test_mock_ekyc_record_is_deterministic_and_covers_unknown_numbers():
     n = '298765432105'
     a = R.mock_ekyc_record(n)
     assert a == R.mock_ekyc_record(n) and 21 <= a['age'] <= 60
+
+
+def test_onboarded_product_is_listed_and_priced_by_its_script(calculation_service):
+    import httpx
+
+    product = dict(code="custom-pytest", name="Pytest Term", insurer="Test", uin="999N999V01", type="Term",
+                   category="TERM", entry_age={"min": 18, "max": 60}, maturity_age={"min": 28, "max": 75},
+                   sum_assured={"min": 100000, "max": None}, policy_term={"min": 10, "max": 30},
+                   premium_modes=["YEARLY"], ppt_options=["REGULAR"], smoker_rates=False,
+                   min_instalment_premium=1000, highlights=[])
+    script = """
+    def net = 2 * sumAssured / 1000
+    def mode = [modal_loading_pct: 0, modal_loading_amount: 0, instalments_per_year: 1, instalment_pre_gst: net,
+                gst_amount: 0, total_instalment: net, annual_premium_with_gst: net]
+    return [rate_label: 'Test', age_band: 'all', rate_per_1000_sa: 2, base_premium: net, rebate_pct: 0,
+            rebate_amount: 0, ppt_factor: 1, ppt_adjustment: 0, medical_loading_pct: medicalLoadingPct,
+            medical_loading_amount: 0, net_annual_premium: net, gst_pct: 0, modes: [YEARLY: mode]]
+    """
+    saved = httpx.put(f"{calculation_service}/api/v1/premium-scripts/custom-pytest",
+                      json={"script": script, "product": product}, trust_env=False)
+    assert saved.status_code == 200, saved.text
+    assert R.get_product("custom-pytest")["sum_assured"]["max"] is None
+    res = R.compute_premium(product=R.get_product("custom-pytest"), gender="M", age=30, smoker=False,
+                            sum_assured=1_000_000, mode="YEARLY", ppt="REGULAR", term=20)
+    assert res["total_instalment"] == 2000
+
+
+def test_unsafe_script_is_refused(calculation_service):
+    import httpx
+
+    response = httpx.put(f"{calculation_service}/api/v1/premium-scripts/custom-unsafe",
+                         json={"script": "Runtime.getRuntime()", "product": {}}, trust_env=False)
+    assert response.status_code == 422

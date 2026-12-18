@@ -10,6 +10,7 @@ RUN mvn -q -B clean package -DskipTests
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 COPY --from=build /app/target/calculation-service-*.jar app.jar
+COPY premium-scripts ./premium-scripts
 EXPOSE 8081
 ENV PORT=8081
 ENV CONTEXT_PATH=/bancs-calc

@@ -14,6 +14,7 @@ import {
   parseOnboardingRequest,
   schemaFor as onboardingSchemaFor,
 } from './productOnboardingAgent.ts'
+import { callHaikuOrVertexChallenger } from './gcpAuth.ts'
 
 interface ServiceAccountJson {
   project_id: string
@@ -380,14 +381,44 @@ Latest User Message: ${userInput}`
         if (req.url === '/api/agents/product-onboarding' && req.method === 'POST') {
           const startedAt = Date.now()
           try {
-            const sa = loadServiceAccount(rootDir)
-            if (!sa) {
-              sendJson(res, 503, { error: 'Product Onboarding Agent is not configured on this server.' })
-              return
-            }
             const parsed = parseOnboardingRequest(await readJsonBody(req))
             if (typeof parsed === 'string') {
               sendJson(res, 400, { error: parsed })
+              return
+            }
+
+            // Dedicated Claude Haiku (or live Vertex AI challenger) premium calculation generation path
+            if (parsed.task === 'premium-haiku') {
+              const sa = loadServiceAccount(rootDir)
+              const prompt = buildOnboardingPrompt(parsed) + onboardingJsonTemplate('premium-haiku')
+              const reply = await callHaikuOrVertexChallenger({
+                sa,
+                systemInstruction: ONBOARDING_SYSTEM_INSTRUCTION,
+                userPrompt: prompt,
+                files: parsed.files,
+                maxTokens: 6000,
+              })
+              const json = parseModelJson(reply.text)
+              if (!json) {
+                sendJson(res, 502, { error: 'Challenger model returned an unreadable response.' })
+                return
+              }
+              sendJson(res, 200, {
+                task: 'premium-haiku',
+                result: json,
+                model: reply.modelUsed,
+                provider: reply.provider,
+                elapsedMs: Date.now() - startedAt,
+                attachedFiles: parsed.files.length,
+                finishReason: 'stop',
+                usage: { inputTokens: null, outputTokens: null },
+              })
+              return
+            }
+
+            const sa = loadServiceAccount(rootDir)
+            if (!sa) {
+              sendJson(res, 503, { error: 'Product Onboarding Agent is not configured on this server.' })
               return
             }
 
