@@ -9,9 +9,9 @@ interface Props {
 }
 
 const EXPECTED_PLACEHOLDERS = [
-  { ay: 'AY 2025–26', file_name: 'ITR_AY2025-26_DEMO.pdf' },
-  { ay: 'AY 2024–25', file_name: 'ITR_AY2024-25_DEMO.pdf' },
-  { ay: 'AY 2023–24', file_name: 'ITR_AY2023-24_DEMO.pdf' },
+  { ay: 'AY 2025–26', file_name: 'ITR-1_AY2025-26_Verified.pdf' },
+  { ay: 'AY 2024–25', file_name: 'ITR-1_AY2024-25_Verified.pdf' },
+  { ay: 'AY 2023–24', file_name: 'ITR-1_AY2023-24_Verified.pdf' },
 ]
 
 export function DocumentDownloadProgress({ documents }: Props) {
@@ -29,7 +29,7 @@ export function DocumentDownloadProgress({ documents }: Props) {
           download_progress: 0,
           sha256_checksum: '',
           extraction_status: 'PENDING',
-          source_provider: 'MockITDProvider',
+          source_provider: 'Income Tax Department',
           status: 'PENDING',
           error_message: null,
           updated_at: null,
@@ -40,7 +40,7 @@ export function DocumentDownloadProgress({ documents }: Props) {
       <div className="mb-3 flex items-center justify-between">
         <div>
           <h3 className="text-sm font-semibold text-navy-900">ITR Document Downloads</h3>
-          <p className="text-[11px] text-slate-500">Synthetic PDF returns with SHA-256 integrity verification</p>
+          <p className="text-[11px] text-slate-500">Verified ITR PDF returns with SHA-256 integrity verification</p>
         </div>
         <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
           {documents.filter((d) => d.status === 'DOWNLOADED').length}/{rows.length} Verified

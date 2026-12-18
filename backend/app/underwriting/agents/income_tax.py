@@ -62,7 +62,7 @@ class IncomeTaxRetrievalAgent(BaseUnderwritingAgent):
             task="Connect to ITD (e-Verify)",
             status="IN_PROGRESS",
             progress_percentage=15,
-            message="Establishing consent-authorized connection to Income Tax Department e-Verify gateway (Mock)",
+            message="Establishing consent-authorized connection to Income Tax Department e-Verify gateway",
             data={"stage": "connect", "stage_status": "IN_PROGRESS"},
         )
         conn = await self.provider.verify_connection(

@@ -353,9 +353,9 @@ export default function UnderwritingWorkspacePage() {
         </div>
       </div>
 
-      {/* Synthetic Demo Environment Notice */}
+      {/* Automated Underwriting Disclaimer */}
       <div className="rounded-xl border border-slate-200/90 bg-white px-4 py-2.5 text-center text-xs text-slate-500 shadow-xs">
-        {app.synthetic_data_notice} Straight-through automated underwriting with instant approval and counter-offer evaluation.
+        Straight-through automated underwriting with instant approval and counter-offer evaluation.
       </div>
 
       {/* Agent Execution Inspector Drawer */}

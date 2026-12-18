@@ -42,19 +42,21 @@ export interface NewProductDraftMeta {
 interface PersistedState {
   customRecords: Record<string, PersistedProductRecord>
   overrides: Record<string, Partial<Product>>
+  pendingSyncIds?: string[]
 }
 
 function loadPersistedState(): PersistedState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
-    if (!raw) return { customRecords: {}, overrides: {} }
+    if (!raw) return { customRecords: {}, overrides: {}, pendingSyncIds: [] }
     const parsed = JSON.parse(raw) as Partial<PersistedState>
     return {
       customRecords: parsed.customRecords && typeof parsed.customRecords === 'object' ? parsed.customRecords : {},
       overrides: parsed.overrides && typeof parsed.overrides === 'object' ? parsed.overrides : {},
+      pendingSyncIds: Array.isArray(parsed.pendingSyncIds) ? parsed.pendingSyncIds : [],
     }
   } catch {
-    return { customRecords: {}, overrides: {} }
+    return { customRecords: {}, overrides: {}, pendingSyncIds: [] }
   }
 }
 
@@ -243,7 +245,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     savePersistedState(persisted)
   }, [persisted])
 
-  // Hydrate registered custom products from the local SQL database on startup
+  // Hydrate registered custom products from the local SQL database on startup.
+  // When the SQL DB is online it is the source of truth: products deleted from the DB
+  // are removed from localStorage instead of being re-uploaded back into the DB.
   React.useEffect(() => {
     let cancelled = false
     productRegistryApi
@@ -251,19 +255,37 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       .then((records) => {
         if (cancelled) return
         setPersisted((prev) => {
-          const merged: Record<string, PersistedProductRecord> = { ...prev.customRecords }
+          const fromDb: Record<string, PersistedProductRecord> = {}
           for (const rec of records) {
             if (rec?.product?.id) {
-              merged[rec.product.id] = rec
+              fromDb[rec.product.id] = rec
             }
           }
-          // Backfill any previously localStorage-only custom products into the local SQL DB
-          for (const [id, localRec] of Object.entries(prev.customRecords)) {
-            if (!records.some((r) => r?.product?.id === id)) {
-              void productRegistryApi.save(localRec).catch(() => {})
+          const pending = new Set(prev.pendingSyncIds ?? [])
+          const syncedIds: string[] = []
+          // Only sync records that were explicitly queued while the SQL DB was offline
+          for (const id of pending) {
+            const localRec = prev.customRecords[id]
+            if (localRec && !fromDb[id]) {
+              fromDb[id] = localRec
+              void productRegistryApi
+                .save(localRec)
+                .then(() => {
+                  setPersisted((cur) => ({
+                    ...cur,
+                    pendingSyncIds: (cur.pendingSyncIds ?? []).filter((x) => x !== id),
+                  }))
+                })
+                .catch(() => {})
+            } else {
+              syncedIds.push(id)
             }
           }
-          return { ...prev, customRecords: merged }
+          return {
+            ...prev,
+            customRecords: fromDb,
+            pendingSyncIds: (prev.pendingSyncIds ?? []).filter((id) => !syncedIds.includes(id) && Boolean(fromDb[id])),
+          }
         })
       })
       .catch(() => {
@@ -434,6 +456,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           `Onboarded "${product.name}" (${uploadedDocs.length} ${uploadedDocs.length === 1 ? 'doc' : 'docs'}) and saved to local SQL database.`,
         )
       } catch {
+        setPersisted((prev) => ({
+          ...prev,
+          pendingSyncIds: Array.from(new Set([...(prev.pendingSyncIds ?? []), product.id])),
+        }))
         notify(
           'info',
           `Onboarded "${product.name}" in browser storage (local SQL DB offline — will sync automatically when online).`,
@@ -586,7 +612,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (!prev.customRecords[productId]) return prev
         const nextCustom = { ...prev.customRecords }
         delete nextCustom[productId]
-        return { ...prev, customRecords: nextCustom }
+        return {
+          ...prev,
+          customRecords: nextCustom,
+          pendingSyncIds: (prev.pendingSyncIds ?? []).filter((id) => id !== productId),
+        }
       })
       setActive((a) => (a?.id === productId ? null : a))
       void productRegistryApi.remove(productId).catch(() => {})

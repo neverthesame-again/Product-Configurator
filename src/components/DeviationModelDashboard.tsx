@@ -56,6 +56,8 @@ export interface DeviationModelDashboardProps {
   haikuScript?: string
   /** Compact layout for onboarding summary preview. */
   compact?: boolean
+  /** External signal incremented when the parent page requests a full dashboard refresh. */
+  refreshSignal?: number
 }
 
 const DEFAULT_ELIG: AgentEligibility = {
@@ -138,6 +140,7 @@ export function DeviationModelDashboard(props: DeviationModelDashboardProps) {
     vertexScript,
     haikuScript,
     compact = false,
+    refreshSignal = 0,
   } = props
 
   // Default to normalized canonical contract so launch-readiness verdict is conclusive
@@ -230,7 +233,7 @@ export function DeviationModelDashboard(props: DeviationModelDashboardProps) {
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [productCode, inputMapping, vertexScript, haikuScript, runNonce])
+  }, [productCode, inputMapping, vertexScript, haikuScript, runNonce, refreshSignal])
 
   async function runIndependentVerification() {
     setLiveVerifying(true)

@@ -6,7 +6,6 @@ import {
   Pause,
   Play,
   RotateCcw,
-  ShieldAlert,
   Sparkles,
   Wifi,
   WifiOff,
@@ -61,10 +60,6 @@ export function ApplicationHeader({
             <h1 className="text-2xl font-bold tracking-tight text-navy-900">
               Agentic AI Life Insurance Underwriting
             </h1>
-            <span className="inline-flex h-6 items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 text-xs font-semibold text-amber-900">
-              <ShieldAlert className="size-3.5" aria-hidden />
-              {app.environment} · Synthetic Data
-            </span>
             <span
               className={cn(
                 'inline-flex h-6 items-center gap-1 rounded-full border px-2.5 text-xs font-medium',

@@ -275,7 +275,7 @@ export default function IllustrationsPage() {
         actions={
           <>
             <Button variant="outline" onClick={() => navigate('/illustrations/demo/proposal')}>
-              Underwriting Demo
+              Underwriting Workspace
             </Button>
             {!panelOpen && (
               <Button variant="outline" onClick={() => setPanelOpen(true)}>

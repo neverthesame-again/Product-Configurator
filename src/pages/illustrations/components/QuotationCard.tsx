@@ -331,7 +331,7 @@ export function QuotationCard({ quote, busy, onProceed, onApplySuggested, onEdit
           />
           <span className="leading-relaxed">
             <strong className="block text-navy-900">Proceed to Underwriting</strong>
-            I confirm that I have reviewed the indicative premium calculation and consent to submitting my details for underwriting assessment. I understand that the final premium and eligibility are subject to underwriting approval.
+            I hereby give my explicit consent to access and retrieve my medical history through ABHA (ABDM) and my Income Tax Return (ITR) filings for underwriting assessment. I understand that the final premium and policy eligibility are subject to underwriting approval.
           </span>
         </label>
       )}

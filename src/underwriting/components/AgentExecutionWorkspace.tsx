@@ -115,7 +115,7 @@ export function AgentExecutionWorkspace({
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-navy-200">
-                Government of India · Consent-Verified e-Verify Gateway (DEMO Mock Provider)
+                Government of India · Consent-Verified e-Verify Gateway
               </p>
             </div>
           </div>

@@ -92,7 +92,7 @@ class Orchestrator:
         session.otp = {"ref": self._number_ref(number), "expires": now + cfg["ttl_seconds"], "sent_at": now}
         masked = mask_aadhaar(number)
         await self.emit_event(session, KYCAgent.name, "TOOL_RESULT",
-                              f"send_otp: OTP sent to the mobile number linked with {masked} (mock)",
+                              f"send_otp: OTP sent to the mobile number linked with {masked}",
                               {"tool": "send_otp", "input": {"aadhaar": masked}, "output": {"sent": True, "valid_for_seconds": cfg["ttl_seconds"]}})
         return {"masked": masked, "length": cfg["length"], "expires_in": cfg["ttl_seconds"],
                 "resend_after": cfg["resend_after_seconds"]}

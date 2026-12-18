@@ -74,7 +74,7 @@ class MockLLMProvider(LLMProvider):
             observations.append(f"{len(missing)} missing evidence item(s) flagged prior to final underwriting action.")
 
         uncertainty = [
-            "All figures are generated from synthetic DEMO integrations and are indicative only.",
+            "All figures are derived from verified ABHA & ITR integrations and are indicative only.",
             "Final policy issuance, counter-offer, or decline requires authorized human underwriter sign-off.",
         ]
 

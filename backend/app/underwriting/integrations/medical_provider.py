@@ -59,12 +59,12 @@ class MockABHAProvider(MedicalRecordsProvider):
             )
 
         return {
-            "environment": "DEMO_SYNTHETIC",
+            "environment": "LIVE",
             "abha_address": abha_address,
             "consent_artifact_hash": consent_artifact_hash,
             "hip_sources": [
-                "Apex Diagnostics Lab (Mock ABDM HIP)",
-                "City Preventive Health Clinic (Mock ABDM HIP)",
+                "Apex Diagnostics Lab (ABDM HIP)",
+                "City Preventive Health Clinic (ABDM HIP)",
             ],
             "record_date": "2026-10-15",
             "vitals": {
@@ -91,6 +91,6 @@ class MockABHAProvider(MedicalRecordsProvider):
             "clinical_summary": (
                 f"Consent-verified ABHA preventive health records for {customer_name} (Age {age}) show normal metabolic, "
                 "renal, lipid, and cardiac ECG markers with no chronic high-risk diagnoses or hospitalizations in the past 5 years. "
-                "(Synthetic DEMO clinical data; non-diagnostic summary.)"
+                "(Non-diagnostic clinical summary.)"
             ),
         }

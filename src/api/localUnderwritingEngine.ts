@@ -399,7 +399,7 @@ export const localUnderwritingEngine = {
     const masked = maskAadhaar(clean)
     s.otp = { number: clean, expires: Date.now() + 300_000, sentAt: Date.now() }
     await wait(320)
-    emit(s, 'activity', 'KYC Agent', 'TOOL_RESULT', `send_otp: OTP sent to the mobile number linked with ${masked} (demo)`, {
+    emit(s, 'activity', 'KYC Agent', 'TOOL_RESULT', `send_otp: OTP sent to the mobile number linked with ${masked}`, {
       tool: 'send_otp',
       input: { aadhaar: masked },
       output: { sent: true, valid_for_seconds: 300 },

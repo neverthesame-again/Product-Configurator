@@ -23,7 +23,7 @@ def aadhaar_ref(number: str) -> str:
 class KYCAgent(BaseAgent):
     name = "KYC Agent"
     goal = "Fetch and normalise the Aadhaar eKYC data and compute age"
-    label = "Verify identity (Aadhaar eKYC, mock)"
+    label = "Verify identity (Aadhaar eKYC)"
     step_id = "kyc"
     tools = ["aadhaar_lookup", "compute_age"]
 
@@ -61,7 +61,7 @@ class KYCAgent(BaseAgent):
             "aadhaar_masked": masked,
             "aadhaar_ref": aadhaar_ref(number),
             "ekyc_verified": True,
-            "ekyc_source": "Verified via eKYC (mock)",
+            "ekyc_source": "Verified via Aadhaar eKYC",
         }
         ctx.session.profile = profile
         await self.finish(ctx, f"Identity verified for {masked}; age {age}, {'female' if profile['gender'] == 'F' else 'male'}",

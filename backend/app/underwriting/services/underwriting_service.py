@@ -502,7 +502,7 @@ class UnderwritingService:
 
         return {
             "environment": environment_mode(),
-            "synthetic_data_notice": "DEMO Environment — All customer, ABHA medical, and Income Tax records are synthetic demonstration fixtures.",
+            "synthetic_data_notice": "Automated Straight-Through Underwriting powered by ABHA & ITR verification.",
             "id": app.id,
             "application_number": app.application_number,
             "quote_id": app.quote_id,

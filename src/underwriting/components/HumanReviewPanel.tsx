@@ -21,7 +21,7 @@ interface Props {
 export function HumanReviewPanel({ activeRole, reviews, busy, onSwitchToUnderwriter, onSubmitReview }: Props) {
   const [decision, setDecision] = React.useState<'APPROVE_FOR_ISSUE' | 'REQUEST_ADDITIONAL_INFO' | 'COUNTER_OFFER' | 'DECLINE'>('APPROVE_FOR_ISSUE')
   const [rationale, setRationale] = React.useState(
-    'Verified 3-year synthetic ITR financials (HLV utilisation well within cap), clean ABHA preventive labs, and complete applicant disclosures. Approved for policy issuance.',
+    'Verified 3-year ITR financials (HLV utilisation well within cap), clean ABHA preventive labs, and complete applicant disclosures. Approved for policy issuance.',
   )
   const [counterOfferSA, setCounterOfferSA] = React.useState<string>('')
   const canReview = activeRole === 'underwriter' || activeRole === 'admin'
@@ -83,7 +83,7 @@ export function HumanReviewPanel({ activeRole, reviews, busy, onSwitchToUnderwri
           <div className="flex items-center gap-2">
             <Lock className="size-4 shrink-0 text-amber-600" />
             <span>
-              You are signed in as <strong>Customer</strong>. Switch to the <strong>Human Underwriter</strong> demo role to exercise final sign-off authority.
+              You are signed in as <strong>Customer</strong>. Switch to the <strong>Human Underwriter</strong> role to exercise final sign-off authority.
             </span>
           </div>
           <Button size="sm" onClick={onSwitchToUnderwriter}>

@@ -35,6 +35,7 @@ import { Input } from '@/components/ui/form'
 import { Modal, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/overlay'
 import { ContentPanel, FormField, StatusBadge } from '@/components/page'
 import { DeviationModelDashboard } from '@/components/DeviationModelDashboard'
+import { PremiumCalculationTab } from '@/components/PremiumCalculationTab'
 import { RotatingPlanOrb } from '@/components/Visual3D'
 
 /* ---------- Shared Remote Calculation Hook & Status Pill ---------- */
@@ -1086,6 +1087,7 @@ export default function PlanDetail() {
   const [quoteOpen, setQuoteOpen] = React.useState(false)
   const [submitted, setSubmitted] = React.useState(false)
   const [lead, setLead] = React.useState({ name: '', email: '', phone: '' })
+  const [dashboardRefreshNonce, setDashboardRefreshNonce] = React.useState(0)
 
   const product = products.find((p) => p.id === id) ?? FLAGSHIP_PRODUCTS.find((p) => p.id === id)
   const customRec = id ? customRecords[id] : undefined
@@ -1096,6 +1098,11 @@ export default function PlanDetail() {
   const config = id
     ? (FLAGSHIP_CONFIGS[id] ?? customRec?.config ?? (product ? createConfig(product) : undefined))
     : undefined
+
+  const handleRefreshWholeDashboard = React.useCallback(() => {
+    setDashboardRefreshNonce((n) => n + 1)
+    notify('success', `Refreshed entire dashboard & live premium calculations for ${product?.name ?? 'product'}`)
+  }, [notify, product?.name])
 
   if (!product || !meta || !config) {
     return <Navigate to="/explore" replace />
@@ -1223,23 +1230,25 @@ export default function PlanDetail() {
           </Button>
         }
       >
-        {product.id === 'lic-jeevan-arogya' && <JeevanArogyaSimulator />}
-        {product.id === 'lic-bima-jyoti' && <BimaJyotiSimulator />}
-        {product.id === 'aviva-life-shield-premium' && <AvivaShieldSimulator />}
-        {product.id === 'pos-aviva-dhan-suraksha' && <PosDhanSurakshaSimulator />}
-        {product.custom && (() => {
-          const basis = agentProfile?.ratingBasis
-          if (basis === 'LIC-JA' || (!basis && product.type === 'Health')) return <JeevanArogyaSimulator />
-          if (basis === 'LIC-BJ' || (!basis && product.type === 'Savings')) return <BimaJyotiSimulator />
-          if (basis === 'AVIVA-DS' || (!basis && product.type === 'Retirement')) return <PosDhanSurakshaSimulator />
-          return <AvivaShieldSimulator />
-        })()}
+        <div key={`sim-${product.id}-${dashboardRefreshNonce}`}>
+          {product.id === 'lic-jeevan-arogya' && <JeevanArogyaSimulator />}
+          {product.id === 'lic-bima-jyoti' && <BimaJyotiSimulator />}
+          {product.id === 'aviva-life-shield-premium' && <AvivaShieldSimulator />}
+          {product.id === 'pos-aviva-dhan-suraksha' && <PosDhanSurakshaSimulator />}
+          {product.custom && (() => {
+            const basis = agentProfile?.ratingBasis
+            if (basis === 'LIC-JA' || (!basis && product.type === 'Health')) return <JeevanArogyaSimulator />
+            if (basis === 'LIC-BJ' || (!basis && product.type === 'Savings')) return <BimaJyotiSimulator />
+            if (basis === 'AVIVA-DS' || (!basis && product.type === 'Retirement')) return <PosDhanSurakshaSimulator />
+            return <AvivaShieldSimulator />
+          })()}
+        </div>
       </ContentPanel>
 
       {/* Actuarial Premium Calculation Deviation & Launch Readiness */}
       <ContentPanel
         title="Premium Calculation Deviation & Launch Readiness"
-        description="Graphical actuarial verification of premium calculations across synthetic applicant profiles, classified by R/E/T/A/S taxonomy and TOL-01..TOL-06 tolerance rules."
+        description="Graphical actuarial verification of premium calculations across illustrative applicant profiles, classified by R/E/T/A/S taxonomy and TOL-01..TOL-06 tolerance rules."
         actions={
           <Button
             variant="outline"
@@ -1260,6 +1269,7 @@ export default function PlanDetail() {
           eligibility={agentProfile?.eligibility}
           vertexScript={agentProfile?.premiumScript || undefined}
           haikuScript={agentProfile?.haikuPremiumScript || undefined}
+          refreshSignal={dashboardRefreshNonce}
         />
       </ContentPanel>
 
@@ -1289,6 +1299,9 @@ export default function PlanDetail() {
           </TabsTrigger>
           <TabsTrigger value="tables">
             Official Policy Tables ({config.rateTables.length})
+          </TabsTrigger>
+          <TabsTrigger value="premium">
+            Premium Calculation
           </TabsTrigger>
         </TabsList>
 
@@ -1412,6 +1425,14 @@ export default function PlanDetail() {
               </div>
             </ContentPanel>
           ))}
+        </TabsContent>
+
+        <TabsContent value="premium">
+          <PremiumCalculationTab
+            product={product}
+            agentProfile={agentProfile}
+            onRunRefresh={handleRefreshWholeDashboard}
+          />
         </TabsContent>
       </Tabs>
 

@@ -122,7 +122,7 @@ class DerivedMetricDetail(BaseModel):
     calculation_date: str
     rule_version: str
     status: Literal["OPTIMAL", "MODERATE", "ELEVATED", "ALERT"] = "OPTIMAL"
-    indicative_notice: str = "Indicative underwriting metric on synthetic data. Not a final underwriting decision."
+    indicative_notice: str = "Indicative underwriting metric. Not a final underwriting decision."
 
 
 class LLMExplanationOutput(BaseModel):

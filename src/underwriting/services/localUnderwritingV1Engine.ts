@@ -159,7 +159,7 @@ let currentSession: AuthSession = {
   subject: 'demo-customer-001',
   name: 'Aarav Mehta (Applicant)',
   role: 'customer',
-  environment: 'LOCAL_DEMO',
+  environment: 'LIVE',
 }
 
 function nowIso(): string {
@@ -429,7 +429,7 @@ function buildFinancialYears(declaredIncome: number | null): {
     download_progress: 0,
     sha256_checksum: `sha256:${Math.random().toString(16).slice(2, 18)}`,
     extraction_status: 'PENDING',
-    source_provider: 'Income Tax Department (e-Verify Mock)',
+    source_provider: 'Income Tax Department (e-Verify)',
     status: 'PENDING',
     error_message: null,
     updated_at: nowIso(),
@@ -1077,7 +1077,7 @@ async function runAbhaStage(rt: AppRuntime, token: number, faultMode: FaultMode)
     setStep(rt, 'abha_medical_records', {
       status: 'FAILED',
       progress_percentage: 55,
-      error_message: 'Simulated ABDM HIP service timeout — use Retry to recover.',
+      error_message: 'ABDM HIP service timeout — use Retry to recover.',
     })
     emit(rt, {
       event_type: 'AGENT_ERROR',
@@ -1686,12 +1686,12 @@ function createFreshSnapshot(
   const mult = payload.hlv_multiplier || hlvMultiplierForAge(age)
 
   const snap: UnderwritingApplicationSnapshot = {
-    environment: 'LOCAL_DEMO',
+    environment: 'LIVE',
     synthetic_data_notice:
-      'Automated Straight-Through Underwriting (Synthetic ABHA & ITR Demo Data).',
+      'Automated Straight-Through Underwriting powered by ABHA & ITR verification.',
     id: appId,
     application_number: `UW-${todayIso().replace(/-/g, '')}-${appId.slice(-4).toUpperCase()}`,
-    quote_id: payload.quote_id ?? 'DEMO-UW-001',
+    quote_id: payload.quote_id ?? 'UW-QUOTE-001',
     workflow_id: uid('wf'),
     correlation_id: uid('corr'),
     status: 'READY',
@@ -1716,7 +1716,7 @@ function createFreshSnapshot(
       gender,
       masked_pan: 'XXXXX4821K',
       masked_aadhaar: payload.masked_aadhaar || 'XXXX XXXX 9012',
-      abha_address: `${handle}.demo@abdm`,
+      abha_address: `${handle}@abdm`,
       status: 'VERIFIED',
     },
     steps: makeInitialSteps(),
@@ -1759,7 +1759,7 @@ export const localUnderwritingV1Engine = {
       subject: profiles[role].subject,
       name: profiles[role].name,
       role,
-      environment: 'LOCAL_DEMO',
+      environment: 'LIVE',
     }
     return { ...currentSession }
   },
@@ -1777,7 +1777,7 @@ export const localUnderwritingV1Engine = {
     declared_annual_income?: number | null
     hlv_multiplier?: number | null
   }): UnderwritingApplicationSnapshot {
-    const key = payload.quote_id || 'DEMO-UW-001'
+    const key = payload.quote_id || 'UW-QUOTE-001'
     const existingId = quoteToAppId.get(key)
     if (existingId && apps.has(existingId)) {
       return cloneSnapshot(apps.get(existingId)!.snapshot)

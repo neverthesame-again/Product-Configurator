@@ -26,7 +26,7 @@ DECISION_LABELS = {
     "DECLINE": "Decline",
 }
 
-DISCLAIMER = "Illustrative quotation on mock data. Not an offer of insurance."
+DISCLAIMER = "Illustrative quotation for reference only. Not an offer of insurance."
 
 
 class RulesError(Exception):

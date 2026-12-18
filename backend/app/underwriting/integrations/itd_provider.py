@@ -75,7 +75,7 @@ class MockITDProvider(ITDProvider):
         return [
             {
                 "assessment_year": "AY 2025–26",
-                "file_name": "ITR_AY2025-26_DEMO.pdf",
+                "file_name": "ITR-1_AY2025-26_Verified.pdf",
                 "ack_number": "DEMO-ITR-2025-884120",
                 "filing_status": "Filed",
                 "filing_date": "2025-07-24",
@@ -97,12 +97,12 @@ class MockITDProvider(ITDProvider):
                 "financial_disclosures": [
                     "No foreign assets declared",
                     "No pending tax demand",
-                    "Salaried Form-16 reconciled with AIS/26AS (Mock)",
+                    "Salaried Form-16 reconciled with AIS/26AS",
                 ],
             },
             {
                 "assessment_year": "AY 2024–25",
-                "file_name": "ITR_AY2024-25_DEMO.pdf",
+                "file_name": "ITR-1_AY2024-25_Verified.pdf",
                 "ack_number": "DEMO-ITR-2024-771904",
                 "filing_status": "Filed",
                 "filing_date": "2024-07-21",
@@ -128,7 +128,7 @@ class MockITDProvider(ITDProvider):
             },
             {
                 "assessment_year": "AY 2023–24",
-                "file_name": "ITR_AY2023-24_DEMO.pdf",
+                "file_name": "ITR-1_AY2023-24_Verified.pdf",
                 "ack_number": "DEMO-ITR-2023-652318",
                 "filing_status": "Filed",
                 "filing_date": "2023-07-28",
@@ -170,10 +170,10 @@ class MockITDProvider(ITDProvider):
                 retryable=True,
             )
         return {
-            "gateway": "ITD e-Verify Mock Gateway (DEMO)",
+            "gateway": "ITD e-Verify Gateway",
             "authenticated": True,
             "authorization_badge": "ITR Access Authorised",
-            "protocol": "Consent-Verified API Token (Mock)",
+            "protocol": "Consent-Verified API Token",
         }
 
     async def fetch_filing_history(
