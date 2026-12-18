@@ -1,0 +1,88 @@
+{
+  "schemaVersion": "1.0",
+  "disclaimer": "Indicative configuration for design, development and testing. Not an approved insurer rating basis.",
+  "ageBands": ["18-25", "26-30", "31-35", "36-40", "41-45", "46-50", "51-55", "56-60", "61-65", "66-70", "71-80"],
+  "pptFactors": {
+    "REGULAR": 1.00,
+    "LIMITED_TERM_MINUS_5": 1.15,
+    "LIMITED_15": 1.12,
+    "LIMITED_10": 1.22
+  },
+  "singlePremiumTermFactor": 0.78,
+  "products": {
+    "LIC-894": {
+      "lookupStrategy": "EXACT_MATRIX",
+      "defaultRateVersion": "LIC-894-PROTO-V1",
+      "entries": [
+        { "rateVersion": "LIC-894-PROTO-V1", "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "age": 20, "gender": "M", "smoker": false, "term": 20, "pptType": "REGULAR", "ratePer1000Display": 4.580, "ratePer1000Exact": 4.58000, "sourceType": "PUBLISHED_LIC_SAMPLE_MNS" },
+        { "rateVersion": "LIC-894-PROTO-V1", "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "age": 20, "gender": "M", "smoker": true,  "term": 20, "pptType": "REGULAR", "ratePer1000Display": 7.557, "ratePer1000Exact": 7.55700, "sourceType": "PUBLISHED_LIC_SAMPLE_MNS+SYNTHETIC_SMOKER_1.65" },
+        { "rateVersion": "LIC-894-PROTO-V1", "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "age": 20, "gender": "F", "smoker": false, "term": 20, "pptType": "REGULAR", "ratePer1000Display": 3.893, "ratePer1000Exact": 3.89300, "sourceType": "PUBLISHED_LIC_SAMPLE_MNS+SYNTHETIC_FEMALE_0.85" },
+        { "rateVersion": "LIC-894-PROTO-V1", "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "age": 20, "gender": "F", "smoker": true,  "term": 20, "pptType": "REGULAR", "ratePer1000Display": 6.412, "ratePer1000Exact": 6.41200, "sourceType": "PUBLISHED_LIC_SAMPLE_MNS+SYNTHETIC_FEMALE_SMOKER_1.40" },
+
+        { "rateVersion": "LIC-894-PROTO-V1", "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "age": 25, "gender": "M", "smoker": false, "term": 20, "pptType": "REGULAR", "ratePer1000Display": 5.020, "ratePer1000Exact": 5.02000, "sourceType": "LINEAR_INTERPOLATION_MNS" },
+        { "rateVersion": "LIC-894-PROTO-V1", "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "age": 25, "gender": "M", "smoker": true,  "term": 20, "pptType": "REGULAR", "ratePer1000Display": 8.283, "ratePer1000Exact": 8.28300, "sourceType": "LINEAR_INTERPOLATION_MNS+SYNTHETIC_SMOKER_1.65" },
+        { "rateVersion": "LIC-894-PROTO-V1", "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "age": 25, "gender": "F", "smoker": false, "term": 20, "pptType": "REGULAR", "ratePer1000Display": 4.267, "ratePer1000Exact": 4.26700, "sourceType": "LINEAR_INTERPOLATION_MNS+SYNTHETIC_FEMALE_0.85" },
+        { "rateVersion": "LIC-894-PROTO-V1", "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "age": 25, "gender": "F", "smoker": true,  "term": 20, "pptType": "REGULAR", "ratePer1000Display": 7.028, "ratePer1000Exact": 7.02800, "sourceType": "LINEAR_INTERPOLATION_MNS+SYNTHETIC_FEMALE_SMOKER_1.40" },
+
+        { "rateVersion": "LIC-894-PROTO-V1", "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "age": 30, "gender": "M", "smoker": false, "term": 20, "pptType": "REGULAR", "ratePer1000Display": 5.460, "ratePer1000Exact": 5.46000, "sourceType": "PUBLISHED_LIC_SAMPLE_MNS" },
+        { "rateVersion": "LIC-894-PROTO-V1", "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "age": 30, "gender": "M", "smoker": true,  "term": 20, "pptType": "REGULAR", "ratePer1000Display": 9.009, "ratePer1000Exact": 9.00900, "sourceType": "PUBLISHED_LIC_SAMPLE_MNS+SYNTHETIC_SMOKER_1.65" },
+        { "rateVersion": "LIC-894-PROTO-V1", "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "age": 30, "gender": "F", "smoker": false, "term": 20, "pptType": "REGULAR", "ratePer1000Display": 4.641, "ratePer1000Exact": 4.64100, "sourceType": "PUBLISHED_LIC_SAMPLE_MNS+SYNTHETIC_FEMALE_0.85" },
+        { "rateVersion": "LIC-894-PROTO-V1", "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "age": 30, "gender": "F", "smoker": true,  "term": 20, "pptType": "REGULAR", "ratePer1000Display": 7.644, "ratePer1000Exact": 7.64400, "sourceType": "PUBLISHED_LIC_SAMPLE_MNS+SYNTHETIC_FEMALE_SMOKER_1.40" },
+
+        { "rateVersion": "LIC-894-PROTO-V1", "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "age": 35, "gender": "M", "smoker": false, "term": 20, "pptType": "REGULAR", "ratePer1000Display": 7.165,  "ratePer1000Exact": 7.16500,  "sourceType": "LINEAR_INTERPOLATION_MNS" },
+        { "rateVersion": "LIC-894-PROTO-V1", "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "age": 35, "gender": "M", "smoker": true,  "term": 20, "pptType": "REGULAR", "ratePer1000Display": 11.822, "ratePer1000Exact": 11.82225, "sourceType": "LINEAR_INTERPOLATION_MNS+SYNTHETIC_SMOKER_1.65" },
+        { "rateVersion": "LIC-894-PROTO-V1", "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "age": 35, "gender": "F", "smoker": false, "term": 20, "pptType": "REGULAR", "ratePer1000Display": 6.090,  "ratePer1000Exact": 6.09025,  "sourceType": "LINEAR_INTERPOLATION_MNS+SYNTHETIC_FEMALE_0.85" },
+        { "rateVersion": "LIC-894-PROTO-V1", "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "age": 35, "gender": "F", "smoker": true,  "term": 20, "pptType": "REGULAR", "ratePer1000Display": 10.031, "ratePer1000Exact": 10.03100, "sourceType": "LINEAR_INTERPOLATION_MNS+SYNTHETIC_FEMALE_SMOKER_1.40" },
+
+        { "rateVersion": "LIC-894-PROTO-V1", "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "age": 40, "gender": "M", "smoker": false, "term": 20, "pptType": "REGULAR", "ratePer1000Display": 8.870,  "ratePer1000Exact": 8.87000, "sourceType": "PUBLISHED_LIC_SAMPLE_MNS" },
+        { "rateVersion": "LIC-894-PROTO-V1", "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "age": 40, "gender": "M", "smoker": true,  "term": 20, "pptType": "REGULAR", "ratePer1000Display": 14.635, "ratePer1000Exact": 14.63550, "sourceType": "PUBLISHED_LIC_SAMPLE_MNS+SYNTHETIC_SMOKER_1.65" },
+        { "rateVersion": "LIC-894-PROTO-V1", "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "age": 40, "gender": "F", "smoker": false, "term": 20, "pptType": "REGULAR", "ratePer1000Display": 7.539,  "ratePer1000Exact": 7.53950, "sourceType": "PUBLISHED_LIC_SAMPLE_MNS+SYNTHETIC_FEMALE_0.85" },
+        { "rateVersion": "LIC-894-PROTO-V1", "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "age": 40, "gender": "F", "smoker": true,  "term": 20, "pptType": "REGULAR", "ratePer1000Display": 12.418, "ratePer1000Exact": 12.41800, "sourceType": "PUBLISHED_LIC_SAMPLE_MNS+SYNTHETIC_FEMALE_SMOKER_1.40" }
+      ]
+    },
+    "AVIVA-LSP": {
+      "lookupStrategy": "AGE_BAND",
+      "defaultRateVersion": "AVIVA-LSP-DEMO-V1",
+      "sourceType": "ILLUSTRATIVE_AGE_BAND_TARIFF",
+      "bandRates": {
+        "M_N": [1.32, 2.02, 2.79, 3.87, 5.35, 7.41, 10.25, 14.19, 19.64, 27.18, 44.25],
+        "M_Y": [2.32, 3.53, 4.89, 6.77, 9.36, 12.96, 17.94, 24.83, 34.36, 47.56, 77.43],
+        "F_N": [1.12, 1.72, 2.37, 3.29, 4.55, 6.30, 8.71, 12.06, 16.69, 23.10, 37.61],
+        "F_Y": [1.97, 3.00, 4.16, 5.75, 7.96, 11.02, 15.25, 21.10, 29.21, 40.42, 65.82]
+      }
+    },
+    "LIC-BJ": {
+      "lookupStrategy": "AGE_BAND",
+      "defaultRateVersion": "LIC-BJ-DEMO-V1",
+      "sourceType": "ILLUSTRATIVE_AGE_BAND_TARIFF",
+      "bandRates": {
+        "M_N": [54.10, 58.00, 61.00, 64.00, 67.00, 70.00, 73.00, 76.00, 79.00, 82.00, 86.50],
+        "M_Y": [54.10, 58.00, 61.00, 64.00, 67.00, 70.00, 73.00, 76.00, 79.00, 82.00, 86.50],
+        "F_N": [52.48, 56.26, 59.17, 62.08, 64.99, 67.90, 70.81, 73.72, 76.63, 79.54, 83.91],
+        "F_Y": [52.48, 56.26, 59.17, 62.08, 64.99, 67.90, 70.81, 73.72, 76.63, 79.54, 83.91]
+      }
+    },
+    "AVIVA-DS": {
+      "lookupStrategy": "AGE_BAND",
+      "defaultRateVersion": "AVIVA-DS-DEMO-V1",
+      "sourceType": "ILLUSTRATIVE_AGE_BAND_TARIFF",
+      "bandRates": {
+        "M_N": [70.45, 75.00, 78.50, 82.00, 85.50, 89.00, 92.50, 96.00, 99.50, 103.00, 108.25],
+        "M_Y": [70.45, 75.00, 78.50, 82.00, 85.50, 89.00, 92.50, 96.00, 99.50, 103.00, 108.25],
+        "F_N": [68.34, 72.75, 76.15, 79.54, 82.94, 86.33, 89.73, 93.12, 96.52, 99.91, 105.00],
+        "F_Y": [68.34, 72.75, 76.15, 79.54, 82.94, 86.33, 89.73, 93.12, 96.52, 99.91, 105.00]
+      }
+    },
+    "LIC-JA": {
+      "lookupStrategy": "AGE_BAND",
+      "defaultRateVersion": "LIC-JA-DEMO-V1",
+      "sourceType": "ILLUSTRATIVE_AGE_BAND_TARIFF",
+      "bandRates": {
+        "M_N": [9.20, 11.40, 13.80, 17.50, 22.90, 30.10, 39.40, 51.80, 68.20, 85.00, 102.00],
+        "M_Y": [11.00, 13.68, 16.56, 21.00, 27.48, 36.12, 47.28, 62.16, 81.84, 102.00, 122.40],
+        "F_N": [8.50, 10.60, 12.90, 16.20, 21.10, 27.80, 36.50, 48.00, 63.10, 78.60, 94.00],
+        "F_Y": [10.20, 12.72, 15.48, 19.44, 25.32, 33.36, 43.80, 57.60, 75.72, 94.32, 112.80]
+      }
+    }
+  }
+}

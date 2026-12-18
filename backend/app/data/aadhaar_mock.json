@@ -1,0 +1,147 @@
+{
+  "_note": "MOCK eKYC data aligned with live TCS BaNCS customer Robin Brown (partyCustNo T180706190, DOB 01/01/1975). Entering any valid 12-digit Aadhaar number resolves to Robin Brown so live BaNCS party/search and associated-policy APIs return his real policies.",
+  "profiles": [
+    {
+      "number": "246813579026",
+      "name": "Robin Brown",
+      "first_name": "Robin",
+      "last_name": "Brown",
+      "dob": "1975-01-01",
+      "gender": "M",
+      "age": 51,
+      "days_past_birthday": 351,
+      "scenario": "Live TCS BaNCS customer (T180706190) with 7 associated policies",
+      "address": {
+        "house": "10 Manor Road",
+        "street": "Manor Road",
+        "locality": "Dartford",
+        "district": "Dartford",
+        "state": "United Kingdom",
+        "pin": "DA7 1QN"
+      }
+    },
+    {
+      "number": "385729104635",
+      "name": "Robin Brown",
+      "first_name": "Robin",
+      "last_name": "Brown",
+      "dob": "1975-01-01",
+      "gender": "M",
+      "age": 51,
+      "days_past_birthday": 351,
+      "scenario": "Live TCS BaNCS customer (T180706190) with 7 associated policies",
+      "address": {
+        "house": "10 Manor Road",
+        "street": "Manor Road",
+        "locality": "Dartford",
+        "district": "Dartford",
+        "state": "United Kingdom",
+        "pin": "DA7 1QN"
+      }
+    },
+    {
+      "number": "472938461053",
+      "name": "Robin Brown",
+      "first_name": "Robin",
+      "last_name": "Brown",
+      "dob": "1975-01-01",
+      "gender": "M",
+      "age": 51,
+      "days_past_birthday": 351,
+      "scenario": "Live TCS BaNCS customer (T180706190) with 7 associated policies",
+      "address": {
+        "house": "10 Manor Road",
+        "street": "Manor Road",
+        "locality": "Dartford",
+        "district": "Dartford",
+        "state": "United Kingdom",
+        "pin": "DA7 1QN"
+      }
+    },
+    {
+      "number": "587164029352",
+      "name": "Robin Brown",
+      "first_name": "Robin",
+      "last_name": "Brown",
+      "dob": "1975-01-01",
+      "gender": "M",
+      "age": 51,
+      "days_past_birthday": 351,
+      "scenario": "Live TCS BaNCS customer (T180706190) with 7 associated policies",
+      "address": {
+        "house": "10 Manor Road",
+        "street": "Manor Road",
+        "locality": "Dartford",
+        "district": "Dartford",
+        "state": "United Kingdom",
+        "pin": "DA7 1QN"
+      }
+    },
+    {
+      "number": "673849152605",
+      "name": "Robin Brown",
+      "first_name": "Robin",
+      "last_name": "Brown",
+      "dob": "1975-01-01",
+      "gender": "M",
+      "age": 51,
+      "days_past_birthday": 351,
+      "scenario": "Live TCS BaNCS customer (T180706190) with 7 associated policies",
+      "address": {
+        "house": "10 Manor Road",
+        "street": "Manor Road",
+        "locality": "Dartford",
+        "district": "Dartford",
+        "state": "United Kingdom",
+        "pin": "DA7 1QN"
+      }
+    },
+    {
+      "number": "319427586149",
+      "name": "Robin Brown",
+      "first_name": "Robin",
+      "last_name": "Brown",
+      "dob": "1975-01-01",
+      "gender": "M",
+      "age": 51,
+      "days_past_birthday": 351,
+      "scenario": "Live TCS BaNCS customer (T180706190) with 7 associated policies",
+      "address": {
+        "house": "10 Manor Road",
+        "street": "Manor Road",
+        "locality": "Dartford",
+        "district": "Dartford",
+        "state": "United Kingdom",
+        "pin": "DA7 1QN"
+      }
+    }
+  ],
+  "generated_pool": {
+    "default_dob": "1975-01-01",
+    "default_gender": "M",
+    "age_range": {
+      "min": 51,
+      "max": 51
+    },
+    "first_names_m": [
+      "Robin"
+    ],
+    "first_names_f": [
+      "Robin"
+    ],
+    "last_names": [
+      "Brown"
+    ],
+    "places": [
+      {
+        "house": "10 Manor Road",
+        "street": "Manor Road",
+        "locality": "Dartford",
+        "district": "Dartford",
+        "state": "United Kingdom",
+        "pin": "DA7 1QN",
+        "pin_prefix": "DA7 "
+      }
+    ]
+  }
+}

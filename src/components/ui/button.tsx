@@ -4,22 +4,23 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-all duration-150 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        default: 'bg-navy-800 text-white hover:bg-navy-700',
-        outline: 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
-        secondary: 'bg-navy-50 text-navy-800 hover:bg-navy-100',
-        ghost: 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
-        destructive: 'bg-red-600 text-white hover:bg-red-700',
+        default: 'bg-navy-900 text-white shadow-xs hover:bg-navy-800',
+        outline: 'border border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50 hover:text-navy-900',
+        secondary: 'bg-navy-50 text-navy-900 hover:bg-navy-100',
+        ghost: 'text-slate-600 hover:bg-slate-100 hover:text-navy-900',
+        destructive: 'bg-red-600 text-white shadow-xs hover:bg-red-700',
         'destructive-outline': 'border border-red-300 bg-white text-red-700 hover:bg-red-50',
-        success: 'bg-emerald-600 text-white hover:bg-emerald-700',
-        link: 'text-blue-700 underline-offset-2 hover:underline',
+        success: 'bg-emerald-600 text-white shadow-xs hover:bg-emerald-700',
+        link: 'text-sky-700 underline-offset-2 hover:underline',
       },
       size: {
         default: 'h-9 px-3.5',
-        sm: 'h-8 px-2.5 text-[13px]',
+        sm: 'h-8 px-3 text-xs font-medium',
+        lg: 'h-11 px-5 text-sm font-semibold',
         icon: 'size-8',
       },
     },

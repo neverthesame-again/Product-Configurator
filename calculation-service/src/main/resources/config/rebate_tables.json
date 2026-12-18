@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0",
+  "products": {
+    "LIC-894": [
+      { "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "pptGroup": "REGULAR_LIMITED", "ageFrom": 18, "ageTo": 30, "saFrom": 500000,  "saToInclusive": 700000,  "upperExclusive": true,  "percentage": 0 },
+      { "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "pptGroup": "REGULAR_LIMITED", "ageFrom": 18, "ageTo": 30, "saFrom": 700000,  "saToInclusive": 1000000, "upperExclusive": true,  "percentage": 5 },
+      { "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "pptGroup": "REGULAR_LIMITED", "ageFrom": 18, "ageTo": 30, "saFrom": 1000000, "saToInclusive": 1500000, "upperExclusive": true,  "percentage": 10 },
+      { "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "pptGroup": "REGULAR_LIMITED", "ageFrom": 18, "ageTo": 30, "saFrom": 1500000, "saToInclusive": 2000000, "upperExclusive": true,  "percentage": 15 },
+      { "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "pptGroup": "REGULAR_LIMITED", "ageFrom": 18, "ageTo": 30, "saFrom": 2000000, "saToInclusive": 2400000, "upperExclusive": false, "percentage": 18 },
+
+      { "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "pptGroup": "REGULAR_LIMITED", "ageFrom": 31, "ageTo": 45, "saFrom": 500000,  "saToInclusive": 700000,  "upperExclusive": true,  "percentage": 0 },
+      { "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "pptGroup": "REGULAR_LIMITED", "ageFrom": 31, "ageTo": 45, "saFrom": 700000,  "saToInclusive": 1000000, "upperExclusive": true,  "percentage": 3 },
+      { "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "pptGroup": "REGULAR_LIMITED", "ageFrom": 31, "ageTo": 45, "saFrom": 1000000, "saToInclusive": 1500000, "upperExclusive": true,  "percentage": 6 },
+      { "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "pptGroup": "REGULAR_LIMITED", "ageFrom": 31, "ageTo": 45, "saFrom": 1500000, "saToInclusive": 2000000, "upperExclusive": true,  "percentage": 10 },
+      { "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "pptGroup": "REGULAR_LIMITED", "ageFrom": 31, "ageTo": 45, "saFrom": 2000000, "saToInclusive": 2400000, "upperExclusive": false, "percentage": 14 },
+
+      { "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "pptGroup": "SINGLE", "ageFrom": 18, "ageTo": 30, "saFrom": 500000,  "saToInclusive": 700000,  "upperExclusive": true,  "percentage": 0 },
+      { "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "pptGroup": "SINGLE", "ageFrom": 18, "ageTo": 30, "saFrom": 700000,  "saToInclusive": 1000000, "upperExclusive": true,  "percentage": 4 },
+      { "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "pptGroup": "SINGLE", "ageFrom": 18, "ageTo": 30, "saFrom": 1000000, "saToInclusive": 1500000, "upperExclusive": true,  "percentage": 9 },
+      { "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "pptGroup": "SINGLE", "ageFrom": 18, "ageTo": 30, "saFrom": 1500000, "saToInclusive": 2000000, "upperExclusive": true,  "percentage": 14 },
+      { "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "pptGroup": "SINGLE", "ageFrom": 18, "ageTo": 30, "saFrom": 2000000, "saToInclusive": 2400000, "upperExclusive": false, "percentage": 17 },
+
+      { "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "pptGroup": "SINGLE", "ageFrom": 31, "ageTo": 45, "saFrom": 500000,  "saToInclusive": 700000,  "upperExclusive": true,  "percentage": 0 },
+      { "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "pptGroup": "SINGLE", "ageFrom": 31, "ageTo": 45, "saFrom": 700000,  "saToInclusive": 1000000, "upperExclusive": true,  "percentage": 2 },
+      { "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "pptGroup": "SINGLE", "ageFrom": 31, "ageTo": 45, "saFrom": 1000000, "saToInclusive": 1500000, "upperExclusive": true,  "percentage": 5 },
+      { "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "pptGroup": "SINGLE", "ageFrom": 31, "ageTo": 45, "saFrom": 1500000, "saToInclusive": 2000000, "upperExclusive": true,  "percentage": 8 },
+      { "effectiveFrom": "2026-12-17", "effectiveTo": "2099-12-31", "pptGroup": "SINGLE", "ageFrom": 31, "ageTo": 45, "saFrom": 2000000, "saToInclusive": 2400000, "upperExclusive": false, "percentage": 11 }
+    ]
+  }
+}
